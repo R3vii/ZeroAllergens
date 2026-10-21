@@ -26,6 +26,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             ZeroAllergensTheme {
                 var currentScreen by remember { mutableStateOf(AppScreen.HOME) }
+                var lastScannedBarcode by remember { mutableStateOf<String?>(null) }
 
                 when (currentScreen) {
                     AppScreen.HOME -> {
@@ -34,6 +35,7 @@ class MainActivity : ComponentActivity() {
                                 onStartScanClick = {
                                     currentScreen = AppScreen.CAMERA
                                 },
+                                lastScannedBarcode = lastScannedBarcode,
                                 modifier = Modifier.padding(innerPadding)
                             )
                         }
@@ -42,6 +44,9 @@ class MainActivity : ComponentActivity() {
                         CameraScreen(
                             onClose = {
                                 currentScreen = AppScreen.HOME
+                            },
+                            onBarcodeScanned = { barcode ->
+                                lastScannedBarcode = barcode
                             }
                         )
                     }

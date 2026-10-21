@@ -6,23 +6,35 @@ import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.OptIn
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.ExperimentalGetImage
+import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -34,20 +46,27 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.google.mlkit.vision.barcode.BarcodeScannerOptions
+import com.google.mlkit.vision.barcode.BarcodeScanning
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.common.InputImage
 
 @Composable
 fun CameraScreen(
     onClose: () -> Unit,
+    onBarcodeScanned: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -59,6 +78,8 @@ fun CameraScreen(
             ) == PackageManager.PERMISSION_GRANTED
         )
     }
+
+    var scannedBarcode by remember { mutableStateOf<String?>(null) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -83,29 +104,45 @@ fun CameraScreen(
             .background(Color.Black)
     ) {
         if (hasCameraPermission) {
+            val isScanningActive = scannedBarcode == null
+
             CameraPreview(
+                isScanningActive = isScanningActive,
+                onBarcodeDetected = { barcode ->
+                    scannedBarcode = barcode
+                    onBarcodeScanned(barcode)
+                },
                 modifier = Modifier.fillMaxSize()
             )
 
-            // Celownik / ramka pomocnicza na środku ekranu
+            // Dynamiczny kolor ramki skanera: zielony po zeskanowaniu, biały podczas szukania
+            val frameColor = if (scannedBarcode != null) {
+                Color(0xFF4CAF50)
+            } else {
+                Color.White.copy(alpha = 0.7f)
+            }
+
             Box(
                 modifier = Modifier
                     .size(260.dp)
                     .align(Alignment.Center)
-                    .border(2.dp, Color.White.copy(alpha = 0.7f), RoundedCornerShape(16.dp))
+                    .border(3.dp, frameColor, RoundedCornerShape(16.dp))
             )
 
-            Text(
-                text = "Skieruj aparat na produkt",
-                color = Color.White,
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .padding(top = 310.dp)
-                    .background(Color.Black.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
-                    .padding(horizontal = 12.dp, vertical = 6.dp)
-            )
+            if (scannedBarcode == null) {
+                Text(
+                    text = "Skieruj aparat na kod kreskowy",
+                    color = Color.White,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(top = 310.dp)
+                        .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(8.dp))
+                        .padding(horizontal = 14.dp, vertical = 8.dp)
+                )
+            }
 
+            // Przycisk zamknięcia aparatu w lewym górnym rogu
             FilledIconButton(
                 onClick = onClose,
                 colors = IconButtonDefaults.filledIconButtonColors(
@@ -123,6 +160,88 @@ fun CameraScreen(
                     style = MaterialTheme.typography.titleLarge
                 )
             }
+
+            // Karta z wynikiem skanowania u dołu ekranu
+            AnimatedVisibility(
+                visible = scannedBarcode != null,
+                enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(16.dp)
+            ) {
+                Card(
+                    shape = RoundedCornerShape(24.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surface
+                    ),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(10.dp)
+                                    .background(Color(0xFF4CAF50), CircleShape)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Zeskanowano kod produktu",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = Color(0xFF2E7D32),
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        Text(
+                            text = "Numer kodu kreskowego:",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+
+                        Spacer(modifier = Modifier.height(4.dp))
+
+                        Text(
+                            text = scannedBarcode ?: "",
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.primary,
+                            textAlign = TextAlign.Center
+                        )
+
+                        Spacer(modifier = Modifier.height(20.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = { scannedBarcode = null },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(text = "Skanuj kolejny")
+                            }
+
+                            Button(
+                                onClick = onClose,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(text = "Gotowe")
+                            }
+                        }
+                    }
+                }
+            }
         } else {
             // Ekran braku uprawnień
             Column(
@@ -133,7 +252,7 @@ fun CameraScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = "Aplikacja potrzebuje dostępu do aparatu, aby skanować produkty.",
+                    text = "Aplikacja potrzebuje dostępu do aparatu, aby skanować kody kreskowe produktów.",
                     color = Color.White,
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.bodyLarge
@@ -155,20 +274,34 @@ fun CameraScreen(
     }
 }
 
+@OptIn(ExperimentalGetImage::class)
 @Composable
 fun CameraPreview(
+    isScanningActive: Boolean,
+    onBarcodeDetected: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val cameraProviderFuture = remember { ProcessCameraProvider.getInstance(context) }
 
+    val currentScanningActive by rememberUpdatedState(isScanningActive)
+    val currentOnBarcodeDetected by rememberUpdatedState(onBarcodeDetected)
+
+    val barcodeScanner = remember {
+        val options = BarcodeScannerOptions.Builder()
+            .setBarcodeFormats(Barcode.FORMAT_ALL_FORMATS)
+            .build()
+        BarcodeScanning.getClient(options)
+    }
+
     DisposableEffect(Unit) {
         onDispose {
             try {
                 cameraProviderFuture.get().unbindAll()
+                barcodeScanner.close()
             } catch (e: Exception) {
-                Log.e("CameraPreview", "Błąd unbind aparatu", e)
+                Log.e("CameraPreview", "Błąd zwalniania zasobów", e)
             }
         }
     }
@@ -186,13 +319,49 @@ fun CameraPreview(
                     val preview = Preview.Builder().build().also {
                         it.setSurfaceProvider(previewView.surfaceProvider)
                     }
+
+                    val imageAnalysis = ImageAnalysis.Builder()
+                        .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                        .build()
+
+                    imageAnalysis.setAnalyzer(executor) { imageProxy ->
+                        val mediaImage = imageProxy.image
+                        if (mediaImage != null && currentScanningActive) {
+                            val inputImage = InputImage.fromMediaImage(
+                                mediaImage,
+                                imageProxy.imageInfo.rotationDegrees
+                            )
+                            barcodeScanner.process(inputImage)
+                                .addOnSuccessListener { barcodes ->
+                                    if (currentScanningActive) {
+                                        for (barcode in barcodes) {
+                                            val rawValue = barcode.rawValue
+                                            if (!rawValue.isNullOrBlank()) {
+                                                currentOnBarcodeDetected(rawValue)
+                                                break
+                                            }
+                                        }
+                                    }
+                                }
+                                .addOnFailureListener { e ->
+                                    Log.e("CameraPreview", "Błąd analizy kodu kreskowego", e)
+                                }
+                                .addOnCompleteListener {
+                                    imageProxy.close()
+                                }
+                        } else {
+                            imageProxy.close()
+                        }
+                    }
+
                     val cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA
 
                     cameraProvider.unbindAll()
                     cameraProvider.bindToLifecycle(
                         lifecycleOwner,
                         cameraSelector,
-                        preview
+                        preview,
+                        imageAnalysis
                     )
                 } catch (e: Exception) {
                     Log.e("CameraPreview", "Błąd powiązania kamery", e)
