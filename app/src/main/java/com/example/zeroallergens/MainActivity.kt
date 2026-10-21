@@ -7,8 +7,17 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.example.zeroallergens.ui.theme.ZeroAllergensTheme
+
+enum class AppScreen {
+    HOME,
+    CAMERA
+}
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -16,12 +25,26 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             ZeroAllergensTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    HomeScreen(
-                        onStartScanClick = {
-                        },
-                        modifier = Modifier.padding(innerPadding)
-                    )
+                var currentScreen by remember { mutableStateOf(AppScreen.HOME) }
+
+                when (currentScreen) {
+                    AppScreen.HOME -> {
+                        Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+                            HomeScreen(
+                                onStartScanClick = {
+                                    currentScreen = AppScreen.CAMERA
+                                },
+                                modifier = Modifier.padding(innerPadding)
+                            )
+                        }
+                    }
+                    AppScreen.CAMERA -> {
+                        CameraScreen(
+                            onClose = {
+                                currentScreen = AppScreen.HOME
+                            }
+                        )
+                    }
                 }
             }
         }
