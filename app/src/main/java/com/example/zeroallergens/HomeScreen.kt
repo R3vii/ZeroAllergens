@@ -2,6 +2,7 @@ package com.example.zeroallergens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -116,14 +117,28 @@ fun HomeScreen(
                             .padding(20.dp),
                         horizontalAlignment = Alignment.Start
                     ) {
-                        if (lastScannedBarcode != null) {
-                            Text(
-                                text = "Kod: $lastScannedBarcode",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            if (lastScannedBarcode != null) {
+                                Text(
+                                    text = "Kod: $lastScannedBarcode",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                            if (productUiState.source != null) {
+                                Text(
+                                    text = "Źródło: ${productUiState.source}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.secondary,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                         }
+                        Spacer(modifier = Modifier.height(8.dp))
 
                         // Nazwa produktu
                         Text(

@@ -56,9 +56,12 @@ class MainActivity : ComponentActivity() {
 
                                 lifecycleScope.launch {
                                     try {
-                                        val response = RetrofitInstance.api.getProduct(barcode)
-                                        if (response.status == 1 && response.product != null) {
-                                            productUiState = ProductUiState.Success(response.product)
+                                        val result = ProductRepository.getProduct(barcode)
+                                        if (result.product != null) {
+                                            productUiState = ProductUiState.Success(
+                                                product = result.product,
+                                                source = result.source
+                                            )
                                         } else {
                                             productUiState = ProductUiState.Error("Brak produktu w bazie Open Food Facts")
                                         }
