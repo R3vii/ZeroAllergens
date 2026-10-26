@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <style name="Theme.ZeroAllergens" parent="android:Theme.Material.Light.NoActionBar">
+        <!-- Biały splash screen (tryb nocny) – usuwa domyślną zieloną ikonę Androida 12+ -->
+        <item name="android:windowSplashScreenBackground">#FFFFFF</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_logo</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">#FFFFFF</item>
+    </style>
+
+</resources>
