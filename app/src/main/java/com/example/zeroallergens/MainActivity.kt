@@ -12,7 +12,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.lifecycleScope
 import com.example.zeroallergens.ui.theme.ZeroAllergensTheme
+import kotlinx.coroutines.launch
 
 enum class AppScreen {
     HOME,
@@ -27,6 +29,7 @@ class MainActivity : ComponentActivity() {
             ZeroAllergensTheme {
                 var currentScreen by remember { mutableStateOf(AppScreen.HOME) }
                 var lastScannedBarcode by remember { mutableStateOf<String?>(null) }
+                var productUiState by remember { mutableStateOf<ProductUiState>(ProductUiState.Idle) }
 
                 when (currentScreen) {
                     AppScreen.HOME -> {
@@ -36,6 +39,7 @@ class MainActivity : ComponentActivity() {
                                     currentScreen = AppScreen.CAMERA
                                 },
                                 lastScannedBarcode = lastScannedBarcode,
+                                productUiState = productUiState,
                                 modifier = Modifier.padding(innerPadding)
                             )
                         }
@@ -47,6 +51,21 @@ class MainActivity : ComponentActivity() {
                             },
                             onBarcodeScanned = { barcode ->
                                 lastScannedBarcode = barcode
+                                currentScreen = AppScreen.HOME
+                                productUiState = ProductUiState.Loading
+
+                                lifecycleScope.launch {
+                                    try {
+                                        val response = RetrofitInstance.api.getProduct(barcode)
+                                        if (response.status == 1 && response.product != null) {
+                                            productUiState = ProductUiState.Success(response.product)
+                                        } else {
+                                            productUiState = ProductUiState.Error("Brak produktu w bazie Open Food Facts")
+                                        }
+                                    } catch (e: Exception) {
+                                        productUiState = ProductUiState.Error("Brak produktu w bazie Open Food Facts")
+                                    }
+                                }
                             }
                         )
                     }
