@@ -61,4 +61,7 @@ dependencies {
     // Google ML Kit Barcode Scanning ==== skanuje kody
     implementation("com.google.mlkit:barcode-scanning:17.3.0")
 
+    // Retrofit & Gson
+    implementation("com.squareup.retrofit2:retrofit:2.11.0")
+    implementation("com.squareup.retrofit2:converter-gson:2.11.0")
 }

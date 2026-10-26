@@ -1,0 +1,40 @@
+package com.example.zeroallergens
+
+import com.google.gson.annotations.SerializedName
+
+data class ProductResponse(
+    @SerializedName("code")
+    val code: String? = null,
+
+    @SerializedName("status")
+    val status: Int? = null,
+
+    @SerializedName("status_verbose")
+    val statusVerbose: String? = null,
+
+    @SerializedName("product")
+    val product: Product? = null
+)
+
+data class Product(
+    @SerializedName("product_name")
+    val productName: String? = null,
+
+    @SerializedName("brands")
+    val brands: String? = null,
+
+    @SerializedName("ingredients_text")
+    val ingredientsText: String? = null,
+
+    @SerializedName("allergens_tags")
+    val allergensTags: List<String>? = null,
+
+    @SerializedName("image_url")
+    val imageUrl: String? = null
+) {
+    // Wygodne gettery dla alternatywnego zapisu zgodnego z kluczami JSON API
+    val product_name: String? get() = productName
+    val ingredients_text: String? get() = ingredientsText
+    val allergens_tags: List<String>? get() = allergensTags
+    val image_url: String? get() = imageUrl
+}
