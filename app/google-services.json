@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "425511254235",
+    "project_id": "zeroallergens",
+    "storage_bucket": "zeroallergens.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:425511254235:android:d3d83c800ec5c33b40f4fe",
+        "android_client_info": {
+          "package_name": "com.example.zeroallergens"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBqEf2IOeKXNnBhHFelyefmFco-oVpS4Xw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
