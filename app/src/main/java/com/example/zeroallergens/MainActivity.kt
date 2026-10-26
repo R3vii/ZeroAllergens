@@ -17,6 +17,7 @@ import com.example.zeroallergens.ui.theme.ZeroAllergensTheme
 import kotlinx.coroutines.launch
 
 enum class AppScreen {
+    SPLASH,
     HOME,
     CAMERA
 }
@@ -27,22 +28,27 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             ZeroAllergensTheme {
-                var currentScreen by remember { mutableStateOf(AppScreen.HOME) }
+                var currentScreen by remember { mutableStateOf(AppScreen.SPLASH) }
                 var lastScannedBarcode by remember { mutableStateOf<String?>(null) }
                 var productUiState by remember { mutableStateOf<ProductUiState>(ProductUiState.Idle) }
 
                 when (currentScreen) {
+                    AppScreen.SPLASH -> {
+                        SplashScreen(
+                            onSplashFinished = {
+                                currentScreen = AppScreen.HOME
+                            }
+                        )
+                    }
                     AppScreen.HOME -> {
-                        Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                            HomeScreen(
-                                onStartScanClick = {
-                                    currentScreen = AppScreen.CAMERA
-                                },
-                                lastScannedBarcode = lastScannedBarcode,
-                                productUiState = productUiState,
-                                modifier = Modifier.padding(innerPadding)
-                            )
-                        }
+                        HomeScreen(
+                            onStartScanClick = {
+                                currentScreen = AppScreen.CAMERA
+                            },
+                            lastScannedBarcode = lastScannedBarcode,
+                            productUiState = productUiState,
+                            modifier = Modifier.fillMaxSize()
+                        )
                     }
                     AppScreen.CAMERA -> {
                         CameraScreen(
