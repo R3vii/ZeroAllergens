@@ -30,7 +30,9 @@ data class Product(
     val allergensTags: List<String>? = null,
 
     @SerializedName("image_url")
-    val imageUrl: String? = null
+    val imageUrl: String? = null,
+
+    val isVerified: Boolean = false
 ) {
     // Wygodne gettery dla alternatywnego zapisu zgodnego z kluczami JSON API
     val product_name: String? get() = productName
