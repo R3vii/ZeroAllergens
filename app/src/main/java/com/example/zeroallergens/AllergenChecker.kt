@@ -15,6 +15,8 @@ val RED_KEYWORDS: List<String> = listOf(
     // Podstawowe zboża glutenowe i ich odmiany
     "pszenica", "żyto", "jęczmień", "owies", "orkisz", "gluten", "słód",
     "pszenżyto", "kamut", "samopsza", "płaskurka", "durum", "semolina",
+    "pszenna", "pszenny", "pszenne", "żytnia", "żytni", "żytnie",
+    "jęczmienna", "jęczmienny", "jęczmienne", "orkiszowa", "orkiszowy", "orkiszowe",
     // Przetwory zbożowe / mączne
     "mąka pszenna", "mąka żytnia", "mąka jęczmienna", "kasza manna", "kuskus",
     "bulgur", "kasza jęczmienna", "pęczak", "mazurska", "perłowa",
@@ -41,6 +43,25 @@ val RED_KEYWORDS: List<String> = listOf(
  * Tylko z wyraźnym oznaczeniem "(z pszenicy)" stanowią ryzyko.
  */
 val ORANGE_KEYWORDS: List<String> = listOf(
+    // Pełne frazy ostrzegawcze (MayContain) - najwyższy priorytet
+    "może zawierać zboża zawierające gluten",
+    "może zawierać śladowe ilości glutenu",
+    "może zawierać śladowe ilości pszenicy",
+    "może zawierać śladowe ilości żyta",
+    "może zawierać śladowe ilości jęczmienia",
+    "may contain cereals containing gluten",
+    "may contain traces of gluten",
+    "may contain traces of wheat",
+    "może zawierać gluten",
+    "może zawierać pszenicę",
+    "może zawierać żyto",
+    "może zawierać jęczmień",
+    "może zawierać owies",
+    "may contain gluten",
+    "may contain wheat",
+    "may contain barley",
+    "may contain rye",
+    "may contain oats",
     // Skrobie i syropy (tylko z wyraźnym oznaczeniem pszenicy)
     "skrobia modyfikowana (z pszenicy)", "syrop glukozowo-fruktozowy (z pszenicy)",
     "maltodekstryna (z pszenicy)",
@@ -56,7 +77,7 @@ val ORANGE_KEYWORDS: List<String> = listOf(
     "konserwa mięsna", "kaszanka", "pasztetowa", "pasztet", "parówka", "kotlecik mielony",
     "pulpet", "hamburger", "kotlecik sojowy", "pasztet sojowy",
     // Ostrzeżenia i inne
-    "może zawierać", "śladowe ilości", "preparat do odchudzania", "lek", "suplement diety",
+    "preparat do odchudzania", "lek", "suplement diety",
     "preparat wielowitaminowy", "aromat",
     "majonez", "gotowy sos", "sałatka z majonezem", "chrzan", "fasola w puszce",
     "placek ziemniaczany", "owoce suszone", "wsad owocowy",
@@ -66,7 +87,7 @@ val ORANGE_KEYWORDS: List<String> = listOf(
     "napój mleczny z dodatkiem słodu jęczmiennego",
     // Drożdże (potencjalne ryzyko)
     "drożdże piwne", "drożdże spożywcze"
-)
+).sortedByDescending { it.length }
 
 /** Zachowane dla kompatybilności */
 val GLUTEN_KEYWORDS: List<String> get() = RED_KEYWORDS
@@ -76,6 +97,15 @@ val GLUTEN_KEYWORDS: List<String> get() = RED_KEYWORDS
  */
 val GLUTEN_EXPLANATIONS: Map<String, String> = mapOf(
     "pszenica"  to "Pszenica jest zbożem glutenowym. Osoby z celiakią i nietolerancją glutenu powinny jej unikać.",
+    "pszenna"   to "Wskazuje na pochodzenie z pszenicy — zboża glutenowego.",
+    "pszenny"   to "Wskazuje na pochodzenie z pszenicy — zboża glutenowego.",
+    "pszenne"   to "Wskazuje na pochodzenie z pszenicy — zboża glutenowego.",
+    "żytnia"    to "Wskazuje na pochodzenie z żyta — zboża zawierającego gluten.",
+    "żytni"     to "Wskazuje na pochodzenie z żyta — zboża zawierającego gluten.",
+    "żytnie"    to "Wskazuje na pochodzenie z żyta — zboża zawierającego gluten.",
+    "jęczmienna" to "Wskazuje na pochodzenie z jęczmienia — zboża zawierającego gluten.",
+    "jęczmienny" to "Wskazuje na pochodzenie z jęczmienia — zboża zawierającego gluten.",
+    "jęczmienne" to "Wskazuje na pochodzenie z jęczmienia — zboża zawierającego gluten.",
     "żyto"      to "Żyto zawiera gluten. Produkty żytnie mogą powodować reakcje u osób z celiakią.",
     "jęczmień"  to "Jęczmień jest zbożem glutenowym. Osoby z celiakią i nietolerancją powinny go unikać.",
     "owies"     to "Zwykły owies może zawierać gluten (zanieczyszczenie krzyżowe). Bezpieczne są tylko owsy certyfikowane jako bezglutenowe.",
@@ -103,14 +133,30 @@ val GLUTEN_EXPLANATIONS: Map<String, String> = mapOf(
  * Mapuje pomarańczowe słowa kluczowe (potencjalne źródła / niepewne składniki) na wyjaśnienie.
  */
 val UNCERTAIN_EXPLANATIONS: Map<String, String> = mapOf(
+    "może zawierać zboża zawierające gluten" to "Informacja producenta o możliwym zanieczyszczeniu krzyżowym zbożami zawierającymi gluten w zakładzie produkcyjnym.",
+    "może zawierać śladowe ilości glutenu" to "Informacja producenta o możliwej obecności śladowych ilości glutenu ze wspólnej linii produkcyjnej.",
+    "może zawierać śladowe ilości pszenicy" to "Informacja producenta o możliwej obecności śladowych ilości pszenicy.",
+    "może zawierać śladowe ilości żyta" to "Informacja producenta o możliwej obecności śladowych ilości żyta.",
+    "może zawierać śladowe ilości jęczmienia" to "Informacja producenta o możliwej obecności śladowych ilości jęczmienia.",
+    "może zawierać gluten" to "Informacja producenta o możliwej obecności glutenu (zanieczyszczenie krzyżowe w zakładzie produkcyjnym).",
+    "może zawierać pszenicę" to "Informacja producenta o możliwym zanieczyszczeniu krzyżowym pszenicą.",
+    "może zawierać żyto" to "Informacja producenta o możliwym zanieczyszczeniu krzyżowym żytem.",
+    "może zawierać jęczmień" to "Informacja producenta o możliwym zanieczyszczeniu krzyżowym jęczmieniem.",
+    "może zawierać owies" to "Informacja producenta o możliwym zanieczyszczeniu krzyżowym owsem.",
+    "may contain cereals containing gluten" to "Manufacturer warning regarding potential gluten-containing grains cross-contamination.",
+    "may contain traces of gluten" to "Manufacturer warning regarding potential traces of gluten.",
+    "may contain traces of wheat" to "Manufacturer warning regarding potential traces of wheat.",
+    "may contain gluten" to "Manufacturer warning regarding potential gluten cross-contamination in the facility.",
+    "may contain wheat" to "Manufacturer warning regarding potential wheat cross-contamination.",
+    "may contain barley" to "Manufacturer warning regarding potential barley cross-contamination.",
+    "may contain rye" to "Manufacturer warning regarding potential rye cross-contamination.",
+    "may contain oats" to "Manufacturer warning regarding potential oats cross-contamination.",
     "skrobia modyfikowana (z pszenicy)" to "Skrobia modyfikowana z wyraźnym oznaczeniem pochodzenia pszenicznego zawiera gluten. Bez takiego oznaczenia jest bezglutenowa.",
     "syrop glukozowo-fruktozowy (z pszenicy)" to "Syrop z wyraźnym oznaczeniem pochodzenia pszenicznego zawiera gluten. Bez takiego oznaczenia jest bezglutenowy.",
     "maltodekstryna (z pszenicy)" to "Maltodekstryna z wyraźnym oznaczeniem pochodzenia pszenicznego może zawierać gluten. Bez takiego oznaczenia jest bezglutenowa.",
     "aromat słodowy" to "Aromat słodowy może być pozyskiwany ze słodu jęczmiennego zawierającego gluten.",
     "białko roślinne" to "Białko roślinne bez sprecyzowania gatunku rośliny może zawierać frakcje glutenu pszennego.",
     "błonnik roślinny" to "Błonnik roślinny może pochodzić ze zbóż glutenowych (np. błonnik pszenny lub owsiany).",
-    "może zawierać" to "Ostrzeżenie producenta o możliwym zanieczyszczeniu krzyżowym glutenem w zakładzie produkcyjnym.",
-    "śladowe ilości" to "Możliwość występowania śladowych ilości glutenu ze wspólnej linii produkcyjnej.",
     "drożdże piwne" to "W pojedynczych próbkach drożdży wykryto poziom glutenu blisko progu 20 ppm, większość jest bezpieczna, ale istnieje potencjalne ryzyko.",
     "drożdże spożywcze" to "Niektóre drożdże spożywcze mogą zawierać śladowe ilości glutenu, zaleca się wybierać produkty z certyfikatem bezglutenowym.",
     "wędlina" to "Wędliny mogą zawierać bułkę tartą, skrobię pszenną lub hydrolizat białka pszennego.",
@@ -132,19 +178,59 @@ val UNCERTAIN_EXPLANATIONS: Map<String, String> = mapOf(
 )
 
     /**
-     * Sprawdza, czy dany tekst składnika zawiera słowo kluczowe z czerwonej listy.
+     * Zwraca wyrażenie regularne do wyszukiwania danego słowa kluczowego jako całego słowa / frazy,
+     * ignorując wielkość liter i traktując wszelkie znaki interpunkcyjne
+     * (dwukropki ':', nawiasy '()', procenty '%', przecinki ',', kropki '.', cyfry i spacje)
+     * jako separatory wyrazów, a nie części słów.
      */
-    fun findGlutenKeyword(ingredientName: String): String? =
-        RED_KEYWORDS.firstOrNull { keyword ->
-            ingredientName.contains(keyword, ignoreCase = true)
+    fun createWordRegex(keyword: String): Regex {
+        val trimmed = keyword.trim()
+        val escapedParts = trimmed.split(Regex("\\s+")).map { Regex.escape(it) }
+        val pattern = escapedParts.joinToString(separator = "\\s+")
+        return "(?i)(?<=^|[^\\p{L}])$pattern(?=$|[^\\p{L}])".toRegex()
+    }
+
+    /**
+     * Sprawdza, czy [text] zawiera [keyword] jako całe słowo / pełne wyrażenie.
+     * Zapobiega dopasowywaniu fragmentów słów (np. "lek" w "mleko").
+     */
+    fun containsWord(text: String, keyword: String): Boolean {
+        return createWordRegex(keyword).containsMatchIn(text)
+    }
+
+    /**
+     * Maskuje pełne frazy ostrzegawcze (np. "może zawierać gluten", "może zawierać pszenicę") spacjami,
+     * aby słowa takie jak "gluten" czy "pszenica" w ich obrębie nie były
+     * traktowane jako bezpośredni składnik czerwonej listy.
+     */
+    fun maskWarningPhrases(text: String): String {
+        var result = text
+        ORANGE_KEYWORDS.sortedByDescending { it.length }.forEach { keyword ->
+            val regex = createWordRegex(keyword)
+            result = regex.replace(result) { matchResult ->
+                " ".repeat(matchResult.value.length)
+            }
         }
+        return result
+    }
+
+    /**
+     * Sprawdza, czy dany tekst składnika zawiera słowo kluczowe z czerwonej listy
+     * (z wcześniejszym wykluczeniem pełnych fraz ostrzegawczych typu "może zawierać...").
+     */
+    fun findGlutenKeyword(ingredientName: String): String? {
+        val cleaned = maskWarningPhrases(ingredientName)
+        return RED_KEYWORDS.sortedByDescending { it.length }.firstOrNull { keyword ->
+            containsWord(cleaned, keyword)
+        }
+    }
 
     /**
      * Sprawdza, czy dany tekst składnika zawiera słowo kluczowe z pomarańczowej listy.
      */
     fun findUncertainKeyword(ingredientName: String): String? =
-        ORANGE_KEYWORDS.firstOrNull { keyword ->
-            ingredientName.contains(keyword, ignoreCase = true)
+        ORANGE_KEYWORDS.sortedByDescending { it.length }.firstOrNull { keyword ->
+            containsWord(ingredientName, keyword)
         }
 
     /**
@@ -156,8 +242,10 @@ val UNCERTAIN_EXPLANATIONS: Map<String, String> = mapOf(
      *    - false -> [GlutenStatus.Safe]
      * 2. Analiza tekstu składu [Product.ingredientsText]:
      *    - brak składu -> [GlutenStatus.Unknown]
-     *    - wykryto składnik z czerwonej listy -> [GlutenStatus.Dangerous]
-     *    - NIE wykryto czerwonych, ale wykryto pomarańczowe -> [GlutenStatus.MayContain]
+     *    - Krok A: Najpierw sprawdzamy i wykluczamy pełne frazy ostrzegawcze (MayContain).
+     *    - Krok B: Sprawdzamy czerwoną listę na tekście oczyszczonym z fraz ostrzegawczych.
+     *    - Krok C: Jeśli wykryto bezpośredni gluten -> [GlutenStatus.Dangerous]
+     *    - Krok D: Jeśli brak bezpośredniego glutenu, ale wykryto frazy ostrzegawcze -> [GlutenStatus.MayContain]
      *    - w przeciwnym razie -> [GlutenStatus.Safe]
      */
     fun checkGluten(product: Product): GlutenStatus {
@@ -174,18 +262,39 @@ val UNCERTAIN_EXPLANATIONS: Map<String, String> = mapOf(
         val ingredients = product.ingredientsText?.takeIf { it.isNotBlank() }
             ?: return GlutenStatus.Unknown
 
-        // Sprawdzenie czerwonej listy (pewny gluten)
-        val redFound = RED_KEYWORDS.filter { keyword ->
-            ingredients.contains(keyword, ignoreCase = true)
+        // KROK A: Najpierw sprawdzamy i zbieramy frazy ostrzegawcze (MayContain),
+        // jednocześnie maskując je w tekście dla analizy czerwonej listy.
+        val orangeFound = mutableListOf<String>()
+        var textForRedAnalysis = ingredients
+
+        ORANGE_KEYWORDS.sortedByDescending { it.length }.forEach { keyword ->
+            val regex = createWordRegex(keyword)
+            val matches = regex.findAll(textForRedAnalysis).toList()
+            if (matches.isNotEmpty()) {
+                if (!orangeFound.contains(keyword)) {
+                    orangeFound.add(keyword)
+                }
+                // Maskujemy dopasowaną frazę ostrzegawczą spacjami
+                matches.forEach { matchResult ->
+                    val range = matchResult.range
+                    textForRedAnalysis = textForRedAnalysis.replaceRange(
+                        range.first,
+                        range.last + 1,
+                        " ".repeat(range.last - range.first + 1)
+                    )
+                }
+            }
+        }
+
+        // KROK B: Sprawdzenie czerwonej listy (pewny gluten w bezpośrednich składnikach)
+        val redFound = RED_KEYWORDS.sortedByDescending { it.length }.filter { keyword ->
+            containsWord(textForRedAnalysis, keyword)
         }
         if (redFound.isNotEmpty()) {
             return GlutenStatus.Dangerous(redFound)
         }
 
-        // Sprawdzenie pomarańczowej listy (niepewne składniki)
-        val orangeFound = ORANGE_KEYWORDS.filter { keyword ->
-            ingredients.contains(keyword, ignoreCase = true)
-        }
+        // KROK C: Jeśli NIE wykryto czerwonych, ale wykryto pomarańczowe (np. "może zawierać gluten")
         if (orangeFound.isNotEmpty()) {
             return GlutenStatus.MayContain(orangeFound)
         }
