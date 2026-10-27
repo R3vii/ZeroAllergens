@@ -32,7 +32,12 @@ data class Product(
     @SerializedName("image_url")
     val imageUrl: String? = null,
 
-    val isVerified: Boolean = false
+    val isVerified: Boolean = false,
+
+    /**
+     * Flaga z bazy Firebase. null oznacza brak wpisu (fallback do analizy składu).
+     */
+    val containsGluten: Boolean? = null
 ) {
     // Wygodne gettery dla alternatywnego zapisu zgodnego z kluczami JSON API
     val product_name: String? get() = productName

@@ -27,6 +27,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CenterFocusWeak
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Eco
+import androidx.compose.material.icons.filled.Help
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
@@ -212,6 +215,11 @@ fun HomeScreen(
                                 .padding(20.dp),
                             horizontalAlignment = Alignment.Start
                         ) {
+                            // --- Baner statusu glutenu ---
+                            val glutenStatus = AllergenChecker.checkGluten(product)
+                            GlutenBanner(status = glutenStatus)
+                            Spacer(modifier = Modifier.height(16.dp))
+
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -420,6 +428,98 @@ fun HomeScreen(
         }
     }
 }
+
+// ---------------------------------------------------------------------------
+// Baner statusu glutenu
+// ---------------------------------------------------------------------------
+
+@Composable
+private fun GlutenBanner(status: GlutenStatus) {
+    val (backgroundColor, borderColor, icon, title, subtitle) = when (status) {
+        is GlutenStatus.Safe -> BannerParams(
+            backgroundColor = Color(0xFFE8F5E9),
+            borderColor     = Color(0xFF2E7D32),
+            icon            = Icons.Default.Shield,
+            title           = "PRODUKT BEZGLUTENOWY",
+            subtitle        = null
+        )
+        is GlutenStatus.Dangerous -> BannerParams(
+            backgroundColor = Color(0xFFFFEBEE),
+            borderColor     = Color(0xFFC62828),
+            icon            = Icons.Default.Warning,
+            title           = "ZAWIERA GLUTEN!",
+            subtitle        = "Wykryto: ${status.foundGlutenSources.joinToString(", ")}"
+        )
+        is GlutenStatus.Unknown -> BannerParams(
+            backgroundColor = Color(0xFFF5F5F5),
+            borderColor     = Color(0xFF9E9E9E),
+            icon            = Icons.Default.Help,
+            title           = "BRAK DANYCH O SKŁADZIE",
+            subtitle        = null
+        )
+    }
+
+    val iconTint = when (status) {
+        is GlutenStatus.Safe      -> Color(0xFF2E7D32)
+        is GlutenStatus.Dangerous -> Color(0xFFC62828)
+        is GlutenStatus.Unknown   -> Color(0xFF757575)
+    }
+    val titleColor = when (status) {
+        is GlutenStatus.Safe      -> Color(0xFF1B5E20)
+        is GlutenStatus.Dangerous -> Color(0xFFB71C1C)
+        is GlutenStatus.Unknown   -> Color(0xFF424242)
+    }
+
+    Surface(
+        modifier  = Modifier.fillMaxWidth(),
+        shape     = RoundedCornerShape(12.dp),
+        color     = backgroundColor,
+        border    = BorderStroke(2.dp, borderColor)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment    = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Start
+        ) {
+            Icon(
+                imageVector     = icon,
+                contentDescription = title,
+                tint            = iconTint,
+                modifier        = Modifier.size(36.dp)
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Column {
+                Text(
+                    text       = title,
+                    style      = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.ExtraBold,
+                    color      = titleColor,
+                    letterSpacing = 0.5.sp
+                )
+                if (subtitle != null) {
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text  = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = titleColor.copy(alpha = 0.85f),
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Pomocnicza klasa do destrukturyzacji parametrów banera. */
+private data class BannerParams(
+    val backgroundColor: Color,
+    val borderColor: Color,
+    val icon: androidx.compose.ui.graphics.vector.ImageVector,
+    val title: String,
+    val subtitle: String?
+)
 
 @Preview(showBackground = true)
 @Composable

@@ -18,12 +18,14 @@ object FirebaseRepository {
                         val brand = snapshot.getString("brand") ?: snapshot.getString("brands")
                         val ingredients = snapshot.getString("ingredients") ?: snapshot.getString("ingredients_text")
                         val isVerified = snapshot.getBoolean("verified") ?: false
+                        val containsGluten = snapshot.getBoolean("containsGluten")
 
                         val product = Product(
                             productName = name,
                             brands = brand,
                             ingredientsText = ingredients,
-                            isVerified = isVerified
+                            isVerified = isVerified,
+                            containsGluten = containsGluten
                         )
                         continuation.resume(product)
                     } else {
