@@ -26,11 +26,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Help
 import androidx.compose.material.icons.filled.CenterFocusWeak
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CheckCircleOutline
 import androidx.compose.material.icons.filled.Eco
-import androidx.compose.material.icons.filled.Help
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AssistChip
@@ -471,28 +471,46 @@ private fun IngredientsSection(
         return
     }
 
-    // Wykrywanie wyłącznie groźnych składników do kafelków ostrzeżeń
-    val detectedDangerousIngredients = remember(ingredientsText, glutenStatus) {
+    // Wykrywanie składników do kafelków ostrzeżeń (czerwone i pomarańczowe)
+    val detectedWarningIngredients = remember(ingredientsText, glutenStatus) {
         val parsed = ingredientsText
             .split(",")
             .map { it.trim().trimEnd('.') }
-            .filter { it.isNotBlank() && AllergenChecker.findGlutenKeyword(it) != null }
+            .filter { it.isNotBlank() }
 
-        if (parsed.isNotEmpty()) {
-            parsed.distinct()
-        } else if (glutenStatus is GlutenStatus.Dangerous) {
-            glutenStatus.foundGlutenSources
-        } else {
-            emptyList()
+        val warningItems = mutableListOf<WarningIngredient>()
+        val seen = mutableSetOf<String>()
+
+        parsed.forEach { item ->
+            val hasRed = AllergenChecker.findGlutenKeyword(item) != null
+            val hasOrange = AllergenChecker.findUncertainKeyword(item) != null
+            val lower = item.lowercase()
+            if (hasRed && seen.add(lower)) {
+                warningItems.add(WarningIngredient(item, isDangerous = true))
+            } else if (hasOrange && seen.add(lower)) {
+                warningItems.add(WarningIngredient(item, isDangerous = false))
+            }
+        }
+
+        if (warningItems.isNotEmpty()) {
+            warningItems
+        } else when (glutenStatus) {
+            is GlutenStatus.Dangerous -> glutenStatus.foundGlutenSources.map {
+                WarningIngredient(it, isDangerous = true)
+            }
+            is GlutenStatus.MayContain -> glutenStatus.uncertainIngredients.map {
+                WarningIngredient(it, isDangerous = false)
+            }
+            else -> emptyList()
         }
     }
 
-    // 1. Sekcja Ostrzeżeń (na górze) – tylko gdy wykryto groźne składniki
-    if (detectedDangerousIngredients.isNotEmpty()) {
+    // 1. Sekcja Ostrzeżeń (na górze) – tylko gdy wykryto groźne lub niepewne składniki
+    if (detectedWarningIngredients.isNotEmpty()) {
         Text(
-            text = "Wykryte alergeny:",
+            text = "Wykryte alergeny i potencjalne źródła:",
             style = MaterialTheme.typography.labelMedium,
-            color = Color(0xFFC62828),
+            color = if (detectedWarningIngredients.any { it.isDangerous }) Color(0xFFC62828) else Color(0xFFE65100),
             fontWeight = FontWeight.Bold
         )
         Spacer(modifier = Modifier.height(6.dp))
@@ -501,32 +519,38 @@ private fun IngredientsSection(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            detectedDangerousIngredients.forEach { allergen ->
+            detectedWarningIngredients.forEach { item ->
+                val (chipBg, chipBorder, chipText, iconTint) = if (item.isDangerous) {
+                    Quad(Color(0xFFFFEBEE), Color(0xFFEF9A9A), Color(0xFFB71C1C), Color(0xFFC62828))
+                } else {
+                    Quad(Color(0xFFFFE0B2), Color(0xFFFFB74D), Color(0xFFE65100), Color(0xFFE65100))
+                }
+
                 AssistChip(
                     onClick = {
-                        selectedIngredient = allergen
+                        selectedIngredient = item.name
                         scope.launch { sheetState.show() }
                     },
                     label = {
                         Text(
-                            text = allergen,
+                            text = item.name,
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFFB71C1C)
+                            color = chipText
                         )
                     },
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Default.Warning,
-                            contentDescription = "Ostrzeżenie o glutenie",
-                            tint = Color(0xFFC62828),
+                            contentDescription = if (item.isDangerous) "Zawiera gluten" else "Może zawierać gluten",
+                            tint = iconTint,
                             modifier = Modifier.size(16.dp)
                         )
                     },
                     colors = AssistChipDefaults.assistChipColors(
-                        containerColor = Color(0xFFFFEBEE)
+                        containerColor = chipBg
                     ),
-                    border = BorderStroke(1.dp, Color(0xFFEF9A9A)),
+                    border = BorderStroke(1.dp, chipBorder),
                     shape = RoundedCornerShape(10.dp)
                 )
             }
@@ -547,7 +571,28 @@ private fun IngredientsSection(
         buildAnnotatedString {
             append(ingredientsText)
             val lowerText = ingredientsText.lowercase()
-            AllergenChecker.GLUTEN_KEYWORDS.forEach { keyword ->
+
+            // 1. Podświetlenie słów z pomarańczowej listy (niepewne składniki / potencjalne źródła)
+            AllergenChecker.ORANGE_KEYWORDS.forEach { keyword ->
+                val lowerKeyword = keyword.lowercase()
+                var startIndex = lowerText.indexOf(lowerKeyword)
+                while (startIndex >= 0) {
+                    val endIndex = startIndex + lowerKeyword.length
+                    addStyle(
+                        style = SpanStyle(
+                            color = Color(0xFFE65100),
+                            fontWeight = FontWeight.Bold,
+                            background = Color(0xFFFFE0B2)
+                        ),
+                        start = startIndex,
+                        end = endIndex
+                    )
+                    startIndex = lowerText.indexOf(lowerKeyword, startIndex + 1)
+                }
+            }
+
+            // 2. Podświetlenie słów z czerwonej listy (pewny gluten - wyższy priorytet)
+            AllergenChecker.RED_KEYWORDS.forEach { keyword ->
                 val lowerKeyword = keyword.lowercase()
                 var startIndex = lowerText.indexOf(lowerKeyword)
                 while (startIndex >= 0) {
@@ -595,6 +640,19 @@ private fun IngredientsSection(
 }
 
 /**
+ * Model pomocniczy dla kafelków ostrzeżeń.
+ */
+private data class WarningIngredient(
+    val name: String,
+    val isDangerous: Boolean // true: czerwony (pewny gluten), false: pomarańczowy (może zawierać gluten)
+)
+
+/**
+ * Pomocnicza czwórka wartości.
+ */
+private data class Quad<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)
+
+/**
  * Dolny panel z nazwą składnika, plakietką statusu i opisem.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -604,10 +662,18 @@ private fun IngredientDetailSheet(
     sheetState: androidx.compose.material3.SheetState,
     onDismiss: () -> Unit
 ) {
-    val matchedKeyword = AllergenChecker.findGlutenKeyword(ingredientName)
-    val isDangerous = matchedKeyword != null
-    val explanation = matchedKeyword?.let { AllergenChecker.GLUTEN_EXPLANATIONS[it] }
-        ?: "Nie wykryto alergenów glutenowych w tym składniku. Składnik wydaje się bezpieczny dla osób z nietolerancją glutenu."
+    val redKeyword = AllergenChecker.findGlutenKeyword(ingredientName)
+    val orangeKeyword = AllergenChecker.findUncertainKeyword(ingredientName)
+    val isDangerous = redKeyword != null
+    val isUncertain = !isDangerous && (orangeKeyword != null || ingredientName.contains("może zawierać", ignoreCase = true))
+
+    val explanation = when {
+        isDangerous -> redKeyword?.let { AllergenChecker.GLUTEN_EXPLANATIONS[it] }
+            ?: "Składnik zawiera gluten lub jego bezpośrednie pochodne."
+        isUncertain -> orangeKeyword?.let { AllergenChecker.UNCERTAIN_EXPLANATIONS[it] }
+            ?: "Ten składnik może potencjalnie zawierać gluten lub pochodzić ze zbóż glutenowych. Zaleca się ostrożność."
+        else -> "Nie wykryto alergenów glutenowych w tym składniku. Składnik wydaje się bezpieczny dla osób z nietolerancją glutenu."
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -620,6 +686,12 @@ private fun IngredientDetailSheet(
                 .fillMaxWidth()
                 .padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 32.dp)
         ) {
+            val (iconBgColor, iconTint, iconVector) = when {
+                isDangerous -> Triple(Color(0xFFFFEBEE), Color(0xFFC62828), Icons.Default.Warning)
+                isUncertain -> Triple(Color(0xFFFFE0B2), Color(0xFFE65100), Icons.Default.Warning)
+                else        -> Triple(Color(0xFFE8F5E9), Color(0xFF2E7D32), Icons.Default.CheckCircleOutline)
+            }
+
             // Nagłówek: ikona + nazwa
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -627,14 +699,14 @@ private fun IngredientDetailSheet(
             ) {
                 Surface(
                     shape = CircleShape,
-                    color = if (isDangerous) Color(0xFFFFEBEE) else Color(0xFFE8F5E9),
+                    color = iconBgColor,
                     modifier = Modifier.size(48.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = if (isDangerous) Icons.Default.Warning else Icons.Default.CheckCircleOutline,
+                            imageVector = iconVector,
                             contentDescription = null,
-                            tint = if (isDangerous) Color(0xFFC62828) else Color(0xFF2E7D32),
+                            tint = iconTint,
                             modifier = Modifier.size(26.dp)
                         )
                     }
@@ -660,14 +732,14 @@ private fun IngredientDetailSheet(
             Spacer(modifier = Modifier.height(18.dp))
 
             // Plakietka statusu
-            val (badgeColor, badgeText, badgeBorder) = if (isDangerous) {
-                Triple(Color(0xFFFFEBEE), "⚠️  Zawiera gluten", Color(0xFFEF9A9A))
-            } else {
-                Triple(Color(0xFFE8F5E9), "✅  Brak wykrytych alergenów", Color(0xFFA5D6A7))
+            val (badgeBgColor, badgeText, badgeBorder, badgeTextColor) = when {
+                isDangerous -> Quad(Color(0xFFFFEBEE), "⚠️  Zawiera gluten", Color(0xFFEF9A9A), Color(0xFFB71C1C))
+                isUncertain -> Quad(Color(0xFFFFE0B2), "⚠️  Może zawierać gluten", Color(0xFFFFB74D), Color(0xFFE65100))
+                else        -> Quad(Color(0xFFE8F5E9), "✅  Brak wykrytych alergenów", Color(0xFFA5D6A7), Color(0xFF1B5E20))
             }
             Surface(
                 shape = RoundedCornerShape(10.dp),
-                color = badgeColor,
+                color = badgeBgColor,
                 border = BorderStroke(1.dp, badgeBorder),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -675,7 +747,7 @@ private fun IngredientDetailSheet(
                     text = badgeText,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = if (isDangerous) Color(0xFFB71C1C) else Color(0xFF1B5E20),
+                    color = badgeTextColor,
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
                 )
             }
@@ -712,26 +784,35 @@ private fun GlutenBanner(status: GlutenStatus) {
             borderColor     = Color(0xFFC62828),
             icon            = Icons.Default.Warning,
             title           = "ZAWIERA GLUTEN!",
-            subtitle        = "Wykryto: ${status.foundGlutenSources.joinToString(", ")}"
+            subtitle        = "W podanym produkcie wykryto gluten"
+        )
+        is GlutenStatus.MayContain -> BannerParams(
+            backgroundColor = Color(0xFFFFF3E0),
+            borderColor     = Color(0xFFE65100),
+            icon            = Icons.Default.Warning,
+            title           = "MOŻE ZAWIERAĆ GLUTEN",
+            subtitle        = "Wykryto składniki, które mogą posiadać w sobie gluten"
         )
         is GlutenStatus.Unknown -> BannerParams(
             backgroundColor = Color(0xFFF5F5F5),
             borderColor     = Color(0xFF9E9E9E),
-            icon            = Icons.Default.Help,
+            icon            = Icons.AutoMirrored.Filled.Help,
             title           = "BRAK DANYCH O SKŁADZIE",
             subtitle        = null
         )
     }
 
     val iconTint = when (status) {
-        is GlutenStatus.Safe      -> Color(0xFF2E7D32)
-        is GlutenStatus.Dangerous -> Color(0xFFC62828)
-        is GlutenStatus.Unknown   -> Color(0xFF757575)
+        is GlutenStatus.Safe       -> Color(0xFF2E7D32)
+        is GlutenStatus.Dangerous  -> Color(0xFFC62828)
+        is GlutenStatus.MayContain  -> Color(0xFFE65100)
+        is GlutenStatus.Unknown    -> Color(0xFF757575)
     }
     val titleColor = when (status) {
-        is GlutenStatus.Safe      -> Color(0xFF1B5E20)
-        is GlutenStatus.Dangerous -> Color(0xFFB71C1C)
-        is GlutenStatus.Unknown   -> Color(0xFF424242)
+        is GlutenStatus.Safe       -> Color(0xFF1B5E20)
+        is GlutenStatus.Dangerous  -> Color(0xFFB71C1C)
+        is GlutenStatus.MayContain  -> Color(0xFFBF360C)
+        is GlutenStatus.Unknown    -> Color(0xFF424242)
     }
 
     Surface(
