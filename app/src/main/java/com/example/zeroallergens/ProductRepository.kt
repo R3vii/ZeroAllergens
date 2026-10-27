@@ -17,7 +17,12 @@ object ProductRepository {
         return try {
             val response = RetrofitInstance.api.getProduct(barcode)
             if (response.status == 1 && response.product != null) {
-                ProductResult(product = response.product, source = "Open Food Facts")
+                val resolvedProduct = if (response.product.imageUrl.isNullOrBlank() && !response.product.imageFrontUrl.isNullOrBlank()) {
+                    response.product.copy(imageUrl = response.product.imageFrontUrl)
+                } else {
+                    response.product
+                }
+                ProductResult(product = resolvedProduct, source = "Open Food Facts")
             } else {
                 ProductResult(product = null, source = null)
             }

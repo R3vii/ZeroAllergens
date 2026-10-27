@@ -31,8 +31,12 @@ import androidx.compose.material.icons.filled.CenterFocusWeak
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CheckCircleOutline
 import androidx.compose.material.icons.filled.Eco
+import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
@@ -227,11 +231,98 @@ fun HomeScreen(
                                 .padding(20.dp),
                             horizontalAlignment = Alignment.Start
                         ) {
-                            // --- Baner statusu glutenu ---
+                            // --- 1. Karta nagłówkowa ze zdjęciem i podstawowymi danymi produktu ---
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                // Zdjęcie produktu po lewej stronie w zaokrąglonym kontenerze Surface (100.dp, 16.dp)
+                                Surface(
+                                    modifier = Modifier.size(100.dp),
+                                    shape = RoundedCornerShape(16.dp),
+                                    color = Color(0xFFF1F8F5),
+                                    border = BorderStroke(1.dp, Color(0xFFE2E8E4))
+                                ) {
+                                    AsyncImage(
+                                        model = product.imageUrl ?: product.effectiveImageUrl,
+                                        contentDescription = product.productName ?: product.product_name,
+                                        contentScale = ContentScale.Crop,
+                                        placeholder = rememberVectorPainter(Icons.Default.Restaurant),
+                                        error = rememberVectorPainter(Icons.Default.Restaurant),
+                                        fallback = rememberVectorPainter(Icons.Default.Restaurant),
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                }
+
+                                Spacer(modifier = Modifier.width(16.dp))
+
+                                // Obok zdjęcia: Nazwa produktu (bold, duża czcionka), Marka (podtytuł) oraz plakietka ✓ Zweryfikowany (AssistChip)
+                                Column(
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text(
+                                        text = product.productName ?: product.product_name ?: "Brak nazwy",
+                                        style = MaterialTheme.typography.titleLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFF1A1C1E)
+                                    )
+                                    if (!product.brands.isNullOrBlank()) {
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Text(
+                                            text = product.brands,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = Color(0xFF555555)
+                                        )
+                                    }
+                                    if (product.isVerified) {
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        AssistChip(
+                                            onClick = { },
+                                            label = {
+                                                Text(
+                                                    text = "✓ Zweryfikowany",
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = Color(0xFF1E6F5C)
+                                                )
+                                            },
+                                            leadingIcon = {
+                                                Icon(
+                                                    imageVector = Icons.Default.CheckCircle,
+                                                    contentDescription = "Zweryfikowany",
+                                                    tint = Color(0xFF1E6F5C),
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                            },
+                                            colors = AssistChipDefaults.assistChipColors(
+                                                containerColor = Color(0xFFE8F5E9)
+                                            ),
+                                            border = BorderStroke(1.dp, Color(0xFFA5D6A7)),
+                                            shape = RoundedCornerShape(20.dp)
+                                        )
+                                    }
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(20.dp))
+
+                            // --- 2. Duży Baner Statusu Glutenu (SAFE, MAY_CONTAIN, DANGEROUS) ---
                             val glutenStatus = AllergenChecker.checkGluten(product)
                             GlutenBanner(status = glutenStatus)
-                            Spacer(modifier = Modifier.height(16.dp))
 
+                            Spacer(modifier = Modifier.height(18.dp))
+
+                            // --- 3. Sekcja Alergenów & Sekcja Składu z wyróżnieniami słów kluczowych ---
+                            val rawIngredients = product.ingredientsText ?: product.ingredients_text
+                            IngredientsSection(
+                                ingredientsText = rawIngredients,
+                                glutenStatus = glutenStatus
+                            )
+
+                            Spacer(modifier = Modifier.height(18.dp))
+
+                            // --- 4. Stopka: Dyskretna informacja o źródle danych i kodzie kreskowym ---
+                            HorizontalDivider(color = Color(0xFFEEEEEE))
+                            Spacer(modifier = Modifier.height(12.dp))
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -241,93 +332,28 @@ fun HomeScreen(
                                     Text(
                                         text = "Kod: $lastScannedBarcode",
                                         style = MaterialTheme.typography.labelMedium,
-                                        color = Color(0xFF1E6F5C),
-                                        fontWeight = FontWeight.SemiBold
+                                        color = Color(0xFF757575),
+                                        fontWeight = FontWeight.Medium
                                     )
+                                } else {
+                                    Spacer(modifier = Modifier.width(1.dp))
                                 }
+
                                 if (productUiState.source != null) {
                                     Surface(
                                         shape = RoundedCornerShape(8.dp),
-                                        color = Color(0xFFE8F5E9)
+                                        color = Color(0xFFF1F8F5)
                                     ) {
                                         Text(
                                             text = "Źródło: ${productUiState.source}",
                                             style = MaterialTheme.typography.labelSmall,
                                             color = Color(0xFF1E6F5C),
-                                            fontWeight = FontWeight.Bold,
+                                            fontWeight = FontWeight.SemiBold,
                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                         )
                                     }
                                 }
                             }
-
-                            Spacer(modifier = Modifier.height(14.dp))
-
-                            // Nazwa produktu
-                            Text(
-                                text = "Nazwa produktu:",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = Color(0xFF42474E),
-                                fontWeight = FontWeight.Medium
-                            )
-                            Text(
-                                text = product.productName ?: product.product_name ?: "Brak nazwy",
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFF1A1C1E)
-                            )
-
-                            Spacer(modifier = Modifier.height(12.dp))
-
-                            // Marka
-                            Text(
-                                text = "Marka:",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = Color(0xFF42474E),
-                                fontWeight = FontWeight.Medium
-                            )
-                            Text(
-                                text = product.brands ?: "Brak danych o marce",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = Color(0xFF42474E)
-                            )
-
-                            // Plakietka "Produkt zweryfikowany" jako AssistChip
-                            if (product.isVerified) {
-                                Spacer(modifier = Modifier.height(12.dp))
-                                AssistChip(
-                                    onClick = { },
-                                    label = {
-                                        Text(
-                                            text = "Produkt zweryfikowany",
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = Color(0xFF1E6F5C)
-                                        )
-                                    },
-                                    leadingIcon = {
-                                        Icon(
-                                            imageVector = Icons.Default.CheckCircle,
-                                            contentDescription = "Zweryfikowany",
-                                            tint = Color(0xFF1E6F5C),
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    },
-                                    colors = AssistChipDefaults.assistChipColors(
-                                        containerColor = Color(0xFFE8F5E9)
-                                    ),
-                                    border = BorderStroke(1.dp, Color(0xFFA5D6A7)),
-                                    shape = RoundedCornerShape(20.dp)
-                                )
-                            }
-
-                            Spacer(modifier = Modifier.height(14.dp))
-
-                            // Przebudowana sekcja składników: ostrzeżenia na górze + pełny skład z wyróżnieniami
-                            val rawIngredients = product.ingredientsText ?: product.ingredients_text
-                            IngredientsSection(
-                                ingredientsText = rawIngredients,
-                                glutenStatus = glutenStatus
-                            )
                         }
                     }
                 }

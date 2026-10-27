@@ -32,6 +32,9 @@ data class Product(
     @SerializedName("image_url")
     val imageUrl: String? = null,
 
+    @SerializedName("image_front_url")
+    val imageFrontUrl: String? = null,
+
     val isVerified: Boolean = false,
 
     /**
@@ -43,5 +46,6 @@ data class Product(
     val product_name: String? get() = productName
     val ingredients_text: String? get() = ingredientsText
     val allergens_tags: List<String>? get() = allergensTags
-    val image_url: String? get() = imageUrl
+    val effectiveImageUrl: String? get() = imageFrontUrl ?: imageUrl
+    val image_url: String? get() = effectiveImageUrl
 }

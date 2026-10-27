@@ -19,11 +19,13 @@ object FirebaseRepository {
                         val ingredients = snapshot.getString("ingredients") ?: snapshot.getString("ingredients_text")
                         val isVerified = snapshot.getBoolean("verified") ?: false
                         val containsGluten = snapshot.getBoolean("containsGluten")
+                        val imageUrl = snapshot.getString("imageUrl") ?: snapshot.getString("image_url") ?: snapshot.getString("imageFrontUrl") ?: snapshot.getString("image_front_url")
 
                         val product = Product(
                             productName = name,
                             brands = brand,
                             ingredientsText = ingredients,
+                            imageUrl = imageUrl,
                             isVerified = isVerified,
                             containsGluten = containsGluten
                         )
