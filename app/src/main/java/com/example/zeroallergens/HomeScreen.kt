@@ -40,16 +40,14 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Divider
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.SuggestionChip
-import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -324,24 +322,12 @@ fun HomeScreen(
 
                             Spacer(modifier = Modifier.height(14.dp))
 
-                            // Interaktywna lista składników
+                            // Przebudowana sekcja składników: ostrzeżenia na górze + pełny skład z wyróżnieniami
                             val rawIngredients = product.ingredientsText ?: product.ingredients_text
-                            Text(
-                                text = "Skład:",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = Color(0xFF42474E),
-                                fontWeight = FontWeight.Medium
+                            IngredientsSection(
+                                ingredientsText = rawIngredients,
+                                glutenStatus = glutenStatus
                             )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            if (rawIngredients.isNullOrBlank()) {
-                                Text(
-                                    text = "Brak informacji o składzie",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = Color(0xFF9E9E9E)
-                                )
-                            } else {
-                                IngredientsFlowRow(ingredientsText = rawIngredients)
-                            }
                         }
                     }
                 }
@@ -449,98 +435,153 @@ fun HomeScreen(
 }
 
 // ---------------------------------------------------------------------------
-// Interaktywne kafelki składników
+// Sekcja składników: Wykryte alergeny (chipy) + Pełny skład z wyróżnieniami
 // ---------------------------------------------------------------------------
 
 /**
- * Parsuje tekst składu po przecinkach i wyświetla każdy składnik jako chip.
- * Składniki zawierające słowa kluczowe glutenu mają czerwone/pomarańczowe tło.
- * Kliknięcie otwiera ModalBottomSheet ze szczegółami.
+ * Sekcja składników:
+ * 1. Sekcja Ostrzeżeń (na górze) – wyświetla podetykietę "Wykryte alergeny:" oraz wyłącznie
+ *    groźne składniki jako czerwone kafelki AssistChip z ikoną ostrzeżenia. Kliknięcie otwiera ModalBottomSheet.
+ * 2. Sekcja Pełnego Składu (poniżej) – elegancki akapit w czystej karcie z automatycznym wyróżnieniem
+ *    słów glutenowych za pomocą buildAnnotatedString (kolor czerwony, pogrubienie, tło).
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-private fun IngredientsFlowRow(ingredientsText: String) {
-    // Parsowanie: rozbij po przecinku, oczyść, odfiltruj puste
-    val ingredients = remember(ingredientsText) {
-        ingredientsText
-            .split(",")
-            .map { it.trim().trimEnd('.') }
-            .filter { it.isNotBlank() }
-    }
-
+private fun IngredientsSection(
+    ingredientsText: String?,
+    glutenStatus: GlutenStatus
+) {
     var selectedIngredient by remember { mutableStateOf<String?>(null) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
 
-    FlowRow(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        ingredients.forEach { ingredient ->
-            val matchedKeyword = AllergenChecker.findGlutenKeyword(ingredient)
-            val isDangerous = matchedKeyword != null
+    if (ingredientsText.isNullOrBlank()) {
+        Text(
+            text = "Skład:",
+            style = MaterialTheme.typography.labelMedium,
+            color = Color(0xFF42474E),
+            fontWeight = FontWeight.Medium
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = "Brak informacji o składzie",
+            style = MaterialTheme.typography.bodyMedium,
+            color = Color(0xFF9E9E9E)
+        )
+        return
+    }
 
-            if (isDangerous) {
-                // Kafelek niebezpieczny – czerwono-pomarańczowy
-                SuggestionChip(
+    // Wykrywanie wyłącznie groźnych składników do kafelków ostrzeżeń
+    val detectedDangerousIngredients = remember(ingredientsText, glutenStatus) {
+        val parsed = ingredientsText
+            .split(",")
+            .map { it.trim().trimEnd('.') }
+            .filter { it.isNotBlank() && AllergenChecker.findGlutenKeyword(it) != null }
+
+        if (parsed.isNotEmpty()) {
+            parsed.distinct()
+        } else if (glutenStatus is GlutenStatus.Dangerous) {
+            glutenStatus.foundGlutenSources
+        } else {
+            emptyList()
+        }
+    }
+
+    // 1. Sekcja Ostrzeżeń (na górze) – tylko gdy wykryto groźne składniki
+    if (detectedDangerousIngredients.isNotEmpty()) {
+        Text(
+            text = "Wykryte alergeny:",
+            style = MaterialTheme.typography.labelMedium,
+            color = Color(0xFFC62828),
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            detectedDangerousIngredients.forEach { allergen ->
+                AssistChip(
                     onClick = {
-                        selectedIngredient = ingredient
+                        selectedIngredient = allergen
                         scope.launch { sheetState.show() }
                     },
                     label = {
                         Text(
-                            text = ingredient,
+                            text = allergen,
                             style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.Bold,
                             color = Color(0xFFB71C1C)
                         )
                     },
-                    icon = {
+                    leadingIcon = {
                         Icon(
                             imageVector = Icons.Default.Warning,
-                            contentDescription = "Zawiera gluten",
-                            tint = Color(0xFFE53935),
-                            modifier = Modifier.size(14.dp)
+                            contentDescription = "Ostrzeżenie o glutenie",
+                            tint = Color(0xFFC62828),
+                            modifier = Modifier.size(16.dp)
                         )
                     },
-                    colors = SuggestionChipDefaults.suggestionChipColors(
+                    colors = AssistChipDefaults.assistChipColors(
                         containerColor = Color(0xFFFFEBEE)
                     ),
-                    border = SuggestionChipDefaults.suggestionChipBorder(
-                        enabled = true,
-                        borderColor = Color(0xFFEF9A9A),
-                        borderWidth = 1.dp
-                    )
+                    border = BorderStroke(1.dp, Color(0xFFEF9A9A)),
+                    shape = RoundedCornerShape(10.dp)
                 )
-            } else {
-                // Kafelek bezpieczny – neutralny zielonkawy
-                SuggestionChip(
-                    onClick = {
-                        selectedIngredient = ingredient
-                        scope.launch { sheetState.show() }
-                    },
-                    label = {
-                        Text(
-                            text = ingredient,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color(0xFF2E7D32)
-                        )
-                    },
-                    colors = SuggestionChipDefaults.suggestionChipColors(
-                        containerColor = Color(0xFFF1F8E9)
-                    ),
-                    border = SuggestionChipDefaults.suggestionChipBorder(
-                        enabled = true,
-                        borderColor = Color(0xFFA5D6A7),
-                        borderWidth = 1.dp
+            }
+        }
+        Spacer(modifier = Modifier.height(14.dp))
+    }
+
+    // 2. Sekcja Pełnego Składu (poniżej) – elegancki akapit w czystej karcie
+    Text(
+        text = "Pełny skład:",
+        style = MaterialTheme.typography.labelMedium,
+        color = Color(0xFF42474E),
+        fontWeight = FontWeight.Medium
+    )
+    Spacer(modifier = Modifier.height(6.dp))
+
+    val annotatedIngredients = remember(ingredientsText) {
+        buildAnnotatedString {
+            append(ingredientsText)
+            val lowerText = ingredientsText.lowercase()
+            AllergenChecker.GLUTEN_KEYWORDS.forEach { keyword ->
+                val lowerKeyword = keyword.lowercase()
+                var startIndex = lowerText.indexOf(lowerKeyword)
+                while (startIndex >= 0) {
+                    val endIndex = startIndex + lowerKeyword.length
+                    addStyle(
+                        style = SpanStyle(
+                            color = Color(0xFFC62828),
+                            fontWeight = FontWeight.Bold,
+                            background = Color(0xFFFFEBEE)
+                        ),
+                        start = startIndex,
+                        end = endIndex
                     )
-                )
+                    startIndex = lowerText.indexOf(lowerKeyword, startIndex + 1)
+                }
             }
         }
     }
 
-    // ModalBottomSheet ze szczegółami klikniętego składnika
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = Color(0xFFF9FBF9),
+        border = BorderStroke(1.dp, Color(0xFFE2E8E4)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(
+            text = annotatedIngredients,
+            style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 22.sp),
+            color = Color(0xFF1A1C1E),
+            modifier = Modifier.padding(14.dp)
+        )
+    }
+
+    // ModalBottomSheet ze szczegółami klikniętego alergenu
     if (selectedIngredient != null) {
         IngredientDetailSheet(
             ingredientName = selectedIngredient!!,
@@ -615,7 +656,7 @@ private fun IngredientDetailSheet(
             }
 
             Spacer(modifier = Modifier.height(18.dp))
-            Divider(color = Color(0xFFE0E0E0))
+            HorizontalDivider(color = Color(0xFFE0E0E0))
             Spacer(modifier = Modifier.height(18.dp))
 
             // Plakietka statusu

@@ -23,7 +23,7 @@ object AllergenChecker {
     /**
      * Lista słów kluczowych wskazujących na obecność glutenu.
      */
-    private val GLUTEN_KEYWORDS = GLUTEN_EXPLANATIONS.keys.toList()
+    val GLUTEN_KEYWORDS = GLUTEN_EXPLANATIONS.keys.toList()
 
     /**
      * Sprawdza, czy dany tekst składnika zawiera słowo kluczowe glutenu.
