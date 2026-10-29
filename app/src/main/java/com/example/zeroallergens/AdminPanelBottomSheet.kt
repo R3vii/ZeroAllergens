@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.HourglassEmpty
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.QrCode
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
@@ -85,7 +86,8 @@ fun AdminPanelBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = Color(0xFFF8F9FA),
+        containerColor = MaterialTheme.colorScheme.surface,
+        scrimColor = BottomSheetDefaults.ScrimColor,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         modifier = modifier
     ) {
@@ -122,12 +124,12 @@ fun AdminPanelBottomSheet(
                         text = "Panel Administratora",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF1A1C1E)
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
                         text = "Zgłoszenia oczekujące na weryfikację",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFF616161)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 Spacer(modifier = Modifier.weight(1f))
@@ -146,7 +148,7 @@ fun AdminPanelBottomSheet(
             }
 
             Spacer(modifier = Modifier.height(8.dp))
-            HorizontalDivider(color = Color(0xFFE0E0E0), modifier = Modifier.padding(horizontal = 16.dp))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(horizontal = 16.dp))
             Spacer(modifier = Modifier.height(8.dp))
 
             // ---- Komunikat akcji (sukces / błąd) ----
@@ -191,14 +193,14 @@ fun AdminPanelBottomSheet(
                     ) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(44.dp),
-                            color = Color(0xFF1A237E),
+                            color = MaterialTheme.colorScheme.primary,
                             strokeWidth = 4.dp
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
                             text = "Pobieranie zgłoszeń...",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = Color(0xFF616161)
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -213,7 +215,7 @@ fun AdminPanelBottomSheet(
                         Icon(
                             imageVector = Icons.Default.HourglassEmpty,
                             contentDescription = null,
-                            tint = Color(0xFF9E9E9E),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(48.dp)
                         )
                         Spacer(modifier = Modifier.height(12.dp))
@@ -221,14 +223,14 @@ fun AdminPanelBottomSheet(
                             text = "Brak zgłoszeń do weryfikacji",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
-                            color = Color(0xFF424242),
+                            color = MaterialTheme.colorScheme.onSurface,
                             textAlign = TextAlign.Center
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
                             text = "Wszystkie zgłoszenia zostały rozpatrzone.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color(0xFF757575),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
                         )
                     }
@@ -284,14 +286,18 @@ private fun PendingSubmissionCard(
     var showRejectField by remember(submission.id) { mutableStateOf(false) }
 
     val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = Color(0xFF3949AB),
-        unfocusedBorderColor = Color(0xFFBDBDBD)
+        focusedBorderColor = MaterialTheme.colorScheme.primary,
+        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+        focusedLabelColor = MaterialTheme.colorScheme.primary,
+        unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        focusedTextColor = MaterialTheme.colorScheme.onSurface,
+        unfocusedTextColor = MaterialTheme.colorScheme.onSurface
     )
 
     ElevatedCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.elevatedCardColors(containerColor = Color.White),
+        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         elevation = CardDefaults.elevatedCardElevation(defaultElevation = 3.dp)
     ) {
         Column(
@@ -324,7 +330,7 @@ private fun PendingSubmissionCard(
                     Text(
                         text = submission.formattedDate,
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color(0xFF9E9E9E)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -407,7 +413,7 @@ private fun PendingSubmissionCard(
             }
 
             Spacer(modifier = Modifier.height(14.dp))
-            HorizontalDivider(color = Color(0xFFF0F0F0))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Spacer(modifier = Modifier.height(14.dp))
 
             // --- Przyciski akcji ---
@@ -448,16 +454,16 @@ private fun PendingSubmissionCard(
                         enabled = !isProcessing && name.isNotBlank(),
                         shape = RoundedCornerShape(10.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF1E6F5C),
-                            contentColor = Color.White,
-                            disabledContainerColor = Color(0xFF9E9E9E)
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                            disabledContainerColor = MaterialTheme.colorScheme.outlineVariant
                         ),
                         modifier = Modifier.weight(1f)
                     ) {
                         if (isProcessing) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(18.dp),
-                                color = Color.White,
+                                color = MaterialTheme.colorScheme.onPrimary,
                                 strokeWidth = 2.dp
                             )
                         } else {

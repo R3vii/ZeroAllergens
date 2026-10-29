@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
@@ -83,7 +84,8 @@ fun ProfileBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = Color.White,
+        containerColor = MaterialTheme.colorScheme.surface,
+        scrimColor = BottomSheetDefaults.ScrimColor,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         modifier = modifier
     ) {
@@ -101,14 +103,14 @@ fun ProfileBottomSheet(
             ) {
                 Surface(
                     shape = CircleShape,
-                    color = Color(0xFFF1F8F5),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
                     modifier = Modifier.size(72.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Default.AccountCircle,
                             contentDescription = null,
-                            tint = Color(0xFF1E6F5C),
+                            tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(48.dp)
                         )
                     }
@@ -120,7 +122,7 @@ fun ProfileBottomSheet(
                     text = "Zaloguj się do ZeroAllergens",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF1A1C1E),
+                    color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center
                 )
 
@@ -129,7 +131,7 @@ fun ProfileBottomSheet(
                 Text(
                     text = "Zaloguj się przez konto Google, aby móc zgłaszać nowe produkty do bazy, śledzić status ich weryfikacji i współtworzyć społeczność bezpiecznego jedzenia.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Color(0xFF555555),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                     lineHeight = 22.sp
                 )
@@ -224,7 +226,7 @@ fun ProfileBottomSheet(
                         } else {
                             Surface(
                                 shape = CircleShape,
-                                color = Color(0xFFE8F5E9),
+                                color = MaterialTheme.colorScheme.primaryContainer,
                                 modifier = Modifier.size(56.dp)
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
@@ -233,7 +235,7 @@ fun ProfileBottomSheet(
                                             ?: user.email?.firstOrNull() ?: 'U').uppercase(),
                                         style = MaterialTheme.typography.titleLarge,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF1E6F5C)
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer
                                     )
                                 }
                             }
@@ -244,14 +246,14 @@ fun ProfileBottomSheet(
                                 text = user.displayName ?: "Użytkownik",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF1A1C1E)
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             if (!user.email.isNullOrBlank()) {
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
                                     text = user.email ?: "",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = Color(0xFF757575)
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
@@ -278,7 +280,7 @@ fun ProfileBottomSheet(
                         }
                     }
                     Spacer(modifier = Modifier.height(18.dp))
-                    HorizontalDivider(color = Color(0xFFEEEEEE))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Spacer(modifier = Modifier.height(16.dp))
                 }
 
@@ -293,7 +295,7 @@ fun ProfileBottomSheet(
                             Icon(
                                 imageVector = Icons.Default.History,
                                 contentDescription = null,
-                                tint = Color(0xFF1E6F5C),
+                                tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(20.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
@@ -301,18 +303,18 @@ fun ProfileBottomSheet(
                                 text = "Historia skanowania",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF1A1C1E)
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         }
                         Surface(
                             shape = RoundedCornerShape(12.dp),
-                            color = Color(0xFFF1F8F5)
+                            color = MaterialTheme.colorScheme.primaryContainer
                         ) {
                             Text(
                                 text = "${scanHistory.size}",
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF1E6F5C),
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                             )
                         }
@@ -325,7 +327,7 @@ fun ProfileBottomSheet(
                     item {
                         Surface(
                             shape = RoundedCornerShape(14.dp),
-                            color = Color(0xFFF8F9FA),
+                            color = MaterialTheme.colorScheme.surfaceVariant,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
@@ -337,7 +339,7 @@ fun ProfileBottomSheet(
                                 Icon(
                                     imageVector = Icons.Default.History,
                                     contentDescription = null,
-                                    tint = Color(0xFFBDBDBD),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(36.dp)
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
@@ -345,13 +347,13 @@ fun ProfileBottomSheet(
                                     text = "Brak historii skanowania",
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = Color(0xFF424242)
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
                                     text = "Zeskanowane produkty będą pojawiać się tutaj.",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = Color(0xFF757575),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     textAlign = TextAlign.Center
                                 )
                             }
@@ -371,7 +373,7 @@ fun ProfileBottomSheet(
                 // ---- Nagłówek sekcji zgłoszeń ----
                 item {
                     Spacer(modifier = Modifier.height(8.dp))
-                    HorizontalDivider(color = Color(0xFFEEEEEE))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Spacer(modifier = Modifier.height(16.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -382,7 +384,7 @@ fun ProfileBottomSheet(
                             Icon(
                                 imageVector = Icons.Default.QrCode,
                                 contentDescription = null,
-                                tint = Color(0xFF1E6F5C),
+                                tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(20.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
@@ -390,18 +392,18 @@ fun ProfileBottomSheet(
                                 text = "Moje zgłoszone produkty",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF1A1C1E)
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         }
                         Surface(
                             shape = RoundedCornerShape(12.dp),
-                            color = Color(0xFFF1F8F5)
+                            color = MaterialTheme.colorScheme.primaryContainer
                         ) {
                             Text(
                                 text = "${userSubmissions.size}",
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF1E6F5C),
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                             )
                         }
@@ -414,7 +416,7 @@ fun ProfileBottomSheet(
                     item {
                         Surface(
                             shape = RoundedCornerShape(14.dp),
-                            color = Color(0xFFF8F9FA),
+                            color = MaterialTheme.colorScheme.surfaceVariant,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
@@ -426,7 +428,7 @@ fun ProfileBottomSheet(
                                 Icon(
                                     imageVector = Icons.Default.QrCode,
                                     contentDescription = null,
-                                    tint = Color(0xFF9E9E9E),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(36.dp)
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
@@ -434,13 +436,13 @@ fun ProfileBottomSheet(
                                     text = "Brak zgłoszonych produktów",
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = Color(0xFF424242)
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
                                     text = "Gdy zeskanujesz nieznany kod kreskowy, możesz przesłać zgłoszenie.",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = Color(0xFF757575),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     textAlign = TextAlign.Center
                                 )
                             }
@@ -472,7 +474,7 @@ private fun ScanHistoryCard(
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.elevatedCardColors(
-            containerColor = Color(0xFFFAFBFB)
+            containerColor = MaterialTheme.colorScheme.surfaceVariant
         ),
         elevation = CardDefaults.elevatedCardElevation(defaultElevation = 2.dp)
     ) {
@@ -485,7 +487,7 @@ private fun ScanHistoryCard(
             // Miniaturka produktu
             Surface(
                 shape = RoundedCornerShape(10.dp),
-                color = Color(0xFFF1F8F5),
+                color = MaterialTheme.colorScheme.surface,
                 modifier = Modifier.size(56.dp)
             ) {
                 AsyncImage(
@@ -506,7 +508,7 @@ private fun ScanHistoryCard(
                     text = item.productName.ifBlank { "Produkt ${item.barcode}" },
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF1A1C1E),
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -515,7 +517,7 @@ private fun ScanHistoryCard(
                     Text(
                         text = item.brand,
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFF616161),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -525,7 +527,7 @@ private fun ScanHistoryCard(
                     Text(
                         text = item.formattedDate,
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color(0xFF9E9E9E)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -543,7 +545,7 @@ private fun SubmissionCard(submission: UserSubmission) {
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.elevatedCardColors(
-            containerColor = Color(0xFFFAFBFB)
+            containerColor = MaterialTheme.colorScheme.surfaceVariant
         ),
         elevation = CardDefaults.elevatedCardElevation(defaultElevation = 2.dp)
     ) {
@@ -562,14 +564,14 @@ private fun SubmissionCard(submission: UserSubmission) {
                         text = submission.name.ifBlank { "Produkt bez nazwy" },
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF1A1C1E)
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     if (submission.brand.isNotBlank()) {
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = submission.brand,
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color(0xFF616161)
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -587,14 +589,14 @@ private fun SubmissionCard(submission: UserSubmission) {
                 Text(
                     text = "EAN: ${submission.barcode}",
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color(0xFF757575),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontWeight = FontWeight.Medium
                 )
                 if (submission.formattedDate.isNotBlank()) {
                     Text(
                         text = submission.formattedDate,
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color(0xFF9E9E9E)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }

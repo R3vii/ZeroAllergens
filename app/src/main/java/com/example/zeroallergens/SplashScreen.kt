@@ -75,9 +75,9 @@ fun SplashScreen(
             .background(
                 Brush.verticalGradient(
                     colors = listOf(
-                        Color(0xFFF1F8F5),
-                        Color(0xFFFFFFFF),
-                        Color(0xFFE8F5E9)
+                        MaterialTheme.colorScheme.background,
+                        MaterialTheme.colorScheme.surface,
+                        MaterialTheme.colorScheme.background
                     )
                 )
             ),
@@ -129,7 +129,7 @@ fun SplashScreen(
             Text(
                 text = "Bezpieczne zakupy bez alergenów",
                 style = MaterialTheme.typography.bodyLarge,
-                color = Color(0xFF42474E),
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
                 fontWeight = FontWeight.Medium
             )
         }

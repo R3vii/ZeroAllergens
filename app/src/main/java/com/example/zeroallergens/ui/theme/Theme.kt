@@ -15,12 +15,13 @@ private val DarkColorScheme = darkColorScheme(
     primary = Color(0xFF289672),
     secondary = Color(0xFF2E7D32),
     tertiary = Pink80,
-    background = Color(0xFF121412),
-    surface = Color(0xFF1E201E),
-    surfaceVariant = Color(0xFF282B28),
-    onBackground = Color(0xFFE2E3DF),
-    onSurface = Color(0xFFE2E3DF),
-    outlineVariant = Color(0xFF383D38)
+    background = Color(0xFF121212),
+    surface = Color(0xFF1E1E1E),
+    surfaceVariant = Color(0xFF2C2C2C),
+    onBackground = Color(0xFFE6E1E5),
+    onSurface = Color(0xFFE6E1E5),
+    onSurfaceVariant = Color(0xFFCAC4D0),
+    outlineVariant = Color(0xFF49454F)
 )
 
 private val LightColorScheme = lightColorScheme(
