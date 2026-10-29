@@ -319,6 +319,23 @@ fun HomeScreen(
                                             border = BorderStroke(1.dp, Color(0xFFA5D6A7)),
                                             shape = RoundedCornerShape(20.dp)
                                         )
+                                    } else if (product.isUserPending) {
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        AssistChip(
+                                            onClick = { },
+                                            label = {
+                                                Text(
+                                                    text = "⏳ Oczekuje na weryfikację",
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = Color(0xFFE65100)
+                                                )
+                                            },
+                                            colors = AssistChipDefaults.assistChipColors(
+                                                containerColor = Color(0xFFFFF3E0)
+                                            ),
+                                            border = BorderStroke(1.dp, Color(0xFFFFB74D)),
+                                            shape = RoundedCornerShape(20.dp)
+                                        )
                                     }
                                 }
                             }
@@ -528,6 +545,7 @@ fun HomeScreen(
                         message = "Dziękujemy! Zgłoszenie zostało przesłane i czeka na sprawdzenie przez administratora."
                     )
                 }
+                onProductAdded(lastScannedBarcode)
             },
             onError = { errorMsg ->
                 scope.launch {

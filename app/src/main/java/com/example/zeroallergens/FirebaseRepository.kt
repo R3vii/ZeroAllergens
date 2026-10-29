@@ -86,10 +86,10 @@ object FirebaseRepository {
         name: String,
         brand: String,
         ingredients: String,
-        containsGluten: Boolean
+        containsGluten: Boolean? = null
     ): Result<Unit> = suspendCancellableCoroutine { continuation ->
         try {
-            val submissionData = hashMapOf(
+            val submissionData = hashMapOf<String, Any?>(
                 "barcode" to barcode,
                 "name" to name,
                 "brand" to brand,

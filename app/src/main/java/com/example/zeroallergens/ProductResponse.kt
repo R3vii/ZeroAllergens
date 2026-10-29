@@ -40,7 +40,9 @@ data class Product(
     /**
      * Flaga z bazy Firebase. null oznacza brak wpisu (fallback do analizy składu).
      */
-    val containsGluten: Boolean? = null
+    val containsGluten: Boolean? = null,
+
+    val isUserPending: Boolean = false
 ) {
     // Wygodne gettery dla alternatywnego zapisu zgodnego z kluczami JSON API
     val product_name: String? get() = productName

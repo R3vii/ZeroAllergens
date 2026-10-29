@@ -26,6 +26,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        UserSubmissionsCache.init(applicationContext)
         setContent {
             ZeroAllergensTheme {
                 var currentScreen by remember { mutableStateOf(AppScreen.SPLASH) }

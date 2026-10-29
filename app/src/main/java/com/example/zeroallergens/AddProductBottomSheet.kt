@@ -27,8 +27,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SheetState
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -58,7 +56,6 @@ fun AddProductBottomSheet(
     var name by remember { mutableStateOf("") }
     var brand by remember { mutableStateOf("") }
     var ingredients by remember { mutableStateOf("") }
-    var containsGluten by remember { mutableStateOf(false) }
     var isLoading by remember { mutableStateOf(false) }
     var nameError by remember { mutableStateOf(false) }
     var localError by remember { mutableStateOf<String?>(null) }
@@ -191,40 +188,6 @@ fun AddProductBottomSheet(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Row z przełącznikiem Switch oraz opisem „Czy produkt zawiera gluten?”
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Czy produkt zawiera gluten?",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color(0xFF1A1C1E)
-                    )
-                    Text(
-                        text = if (containsGluten) "Produkt oznaczony jako zawierający gluten" else "Brak glutenu lub składniki bezglutenowe",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (containsGluten) Color(0xFFC62828) else Color(0xFF2E7D32)
-                    )
-                }
-                Spacer(modifier = Modifier.width(12.dp))
-                Switch(
-                    checked = containsGluten,
-                    onCheckedChange = { containsGluten = it },
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = Color.White,
-                        checkedTrackColor = Color(0xFFD84315),
-                        uncheckedThumbColor = Color.White,
-                        uncheckedTrackColor = Color(0xFFBDBDBD)
-                    )
-                )
-            }
-
             if (localError != null) {
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
@@ -247,20 +210,32 @@ fun AddProductBottomSheet(
                     localError = null
                     isLoading = true
 
+                    // 1. Zapisz produkt w pamięci lokalnej urządzenia z isVerified = false oraz isUserPending = true
+                    val localProduct = Product(
+                        productName = name.trim(),
+                        brands = brand.trim().ifBlank { null },
+                        ingredientsText = ingredients.trim().ifBlank { null },
+                        isVerified = false,
+                        containsGluten = null,
+                        isUserPending = true
+                    )
+                    UserSubmissionsCache.saveSubmission(barcode, localProduct)
+
+                    // 2. Wyślij wpis do Firebase do kolekcji pending_products (dla administratora)
                     scope.launch {
                         val result = FirebaseRepository.submitProductForReview(
                             barcode = barcode,
                             name = name.trim(),
                             brand = brand.trim(),
                             ingredients = ingredients.trim(),
-                            containsGluten = containsGluten
+                            containsGluten = null
                         )
                         isLoading = false
                         if (result.isSuccess) {
                             onSubmitSuccess()
                         } else {
                             val msg = result.exceptionOrNull()?.localizedMessage
-                                ?: "Nie udało się przesłać zgłoszenia."
+                                ?: "Nie udało się przesłać zgłoszenia do serwera."
                             localError = msg
                             onError(msg)
                         }

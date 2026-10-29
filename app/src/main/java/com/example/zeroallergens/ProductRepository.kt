@@ -7,13 +7,19 @@ data class ProductResult(
 
 object ProductRepository {
     suspend fun getProduct(barcode: String): ProductResult {
-        // 1. Sprawdź bazę Firebase
+        // 1. Sprawdź pamięć lokalną urządzenia (zgłoszenia użytkownika)
+        val localSubmission = UserSubmissionsCache.getSubmission(barcode)
+        if (localSubmission != null) {
+            return ProductResult(product = localSubmission, source = "Twoje zgłoszenie (Oczekujące)")
+        }
+
+        // 2. Sprawdź główną kolekcję Firebase products
         val firebaseProduct = FirebaseRepository.getProduct(barcode)
         if (firebaseProduct != null) {
             return ProductResult(product = firebaseProduct, source = "Firebase")
         }
 
-        // 2. Jeśli zwraca null, wywołaj RetrofitInstance.api.getProduct(barcode) z Open Food Facts
+        // 3. Jeśli zwraca null, wywołaj RetrofitInstance.api.getProduct(barcode) z Open Food Facts
         return try {
             val response = RetrofitInstance.api.getProduct(barcode)
             if (response.status == 1 && response.product != null) {
