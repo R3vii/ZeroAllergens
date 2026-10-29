@@ -2,6 +2,7 @@ package com.example.zeroallergens
 
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Query
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -160,5 +161,124 @@ object FirebaseRepository {
                 }
             }
         awaitClose { listener.remove() }
+    }
+
+    /**
+     * Pobiera w czasie rzeczywistym listę zgłoszeń oczekujących na weryfikację
+     * (status == "PENDING"), posortowanych malejąco po dacie przesłania.
+     * Przeznaczone wyłącznie dla administratora.
+     */
+    fun getPendingSubmissionsFlow(): Flow<List<UserSubmission>> = callbackFlow {
+        val listener = firestore.collection("pending_products")
+            .whereEqualTo("status", "PENDING")
+            .orderBy("submittedAt", Query.Direction.DESCENDING)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    close(error)
+                    return@addSnapshotListener
+                }
+                if (snapshot != null) {
+                    val submissions = snapshot.documents.mapNotNull { doc ->
+                        try {
+                            UserSubmission(
+                                id = doc.id,
+                                barcode = doc.getString("barcode") ?: doc.id,
+                                name = doc.getString("name") ?: "",
+                                brand = doc.getString("brand") ?: "",
+                                ingredients = doc.getString("ingredients") ?: "",
+                                containsGluten = doc.getBoolean("containsGluten"),
+                                status = doc.getString("status") ?: "PENDING",
+                                userId = doc.getString("userId") ?: "",
+                                rejectionReason = doc.getString("rejectionReason"),
+                                submittedAt = doc.getTimestamp("submittedAt"),
+                                createdAt = doc.getTimestamp("createdAt")
+                            )
+                        } catch (_: Exception) {
+                            null
+                        }
+                    }
+                    trySend(submissions)
+                }
+            }
+        awaitClose { listener.remove() }
+    }
+
+    /**
+     * Zatwierdza zgłoszenie przez administratora:
+     * 1. Tworzy / nadpisuje dokument w kolekcji `products` (id = barcode).
+     * 2. Aktualizuje status dokumentu w `pending_products` na APPROVED.
+     */
+    suspend fun approveSubmission(
+        barcode: String,
+        name: String,
+        brand: String,
+        ingredients: String,
+        imageUrl: String
+    ): Result<Unit> = suspendCancellableCoroutine { continuation ->
+        try {
+            val batch = firestore.batch()
+
+            // 1. Zapisz produkt w kolekcji products
+            val productRef = firestore.collection("products").document(barcode)
+            val productData = hashMapOf<String, Any?>(
+                "name" to name,
+                "brand" to brand,
+                "ingredients" to ingredients,
+                "imageUrl" to imageUrl.ifBlank { null },
+                "verified" to true,
+                "updatedByAdmin" to true,
+                "approvedAt" to FieldValue.serverTimestamp()
+            )
+            batch.set(productRef, productData)
+
+            // 2. Zaktualizuj status w pending_products
+            val pendingRef = firestore.collection("pending_products").document(barcode)
+            batch.update(pendingRef, mapOf(
+                "status" to "APPROVED",
+                "approvedAt" to FieldValue.serverTimestamp()
+            ))
+
+            batch.commit()
+                .addOnSuccessListener {
+                    if (continuation.isActive) continuation.resume(Result.success(Unit))
+                }
+                .addOnFailureListener { e ->
+                    if (continuation.isActive) continuation.resume(Result.failure(e))
+                }
+        } catch (e: Exception) {
+            if (continuation.isActive) continuation.resume(Result.failure(e))
+        }
+    }
+
+    /**
+     * Odrzuca zgłoszenie przez administratora:
+     * Aktualizuje status dokumentu w `pending_products` na REJECTED
+     * i opcjonalnie zapisuje powód odrzucenia.
+     */
+    suspend fun rejectSubmission(
+        barcode: String,
+        reason: String
+    ): Result<Unit> = suspendCancellableCoroutine { continuation ->
+        try {
+            val update = mutableMapOf<String, Any?>(
+                "status" to "REJECTED",
+                "rejectedAt" to FieldValue.serverTimestamp()
+            )
+            if (reason.isNotBlank()) {
+                update["rejectionReason"] = reason
+            }
+
+            firestore.collection("pending_products")
+                .document(barcode)
+                .update(update)
+                .addOnSuccessListener {
+                    if (continuation.isActive) continuation.resume(Result.success(Unit))
+                }
+                .addOnFailureListener { e ->
+                    if (continuation.isActive) continuation.resume(Result.failure(e))
+                }
+        } catch (e: Exception) {
+            if (continuation.isActive) continuation.resume(Result.failure(e))
+        }
     }
 }

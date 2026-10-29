@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Snackbar
@@ -101,6 +102,7 @@ fun HomeScreen(
     val currentUser by authViewModel.currentUser.collectAsState()
     var showAddProductSheet by remember { mutableStateOf(false) }
     var showProfileSheet by remember { mutableStateOf(false) }
+    var showAdminPanel by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     Scaffold(
@@ -152,6 +154,21 @@ fun HomeScreen(
                     }
                 },
                 actions = {
+                    // Przycisk Panelu Admina (widoczny tylko dla revi.pingwin23@gmail.com)
+                    if (currentUser.isAdmin) {
+                        IconButton(
+                            onClick = { showAdminPanel = true },
+                            modifier = Modifier.padding(start = 4.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.AdminPanelSettings,
+                                contentDescription = "Panel Administratora",
+                                tint = Color(0xFF1A237E),
+                                modifier = Modifier.size(26.dp)
+                            )
+                        }
+                    }
+                    // Przycisk Profilu
                     IconButton(
                         onClick = { showProfileSheet = true },
                         modifier = Modifier.padding(end = 6.dp)
@@ -580,6 +597,13 @@ fun HomeScreen(
         ProfileBottomSheet(
             authViewModel = authViewModel,
             onDismiss = { showProfileSheet = false }
+        )
+    }
+
+    // Panel Administratora (wyłącznie dla revi.pingwin23@gmail.com)
+    if (showAdminPanel && currentUser.isAdmin) {
+        AdminPanelBottomSheet(
+            onDismiss = { showAdminPanel = false }
         )
     }
 
