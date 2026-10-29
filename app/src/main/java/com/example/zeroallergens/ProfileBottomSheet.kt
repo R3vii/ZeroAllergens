@@ -1,12 +1,14 @@
 package com.example.zeroallergens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -21,9 +23,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.HourglassEmpty
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.QrCode
+import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
@@ -49,11 +53,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -64,6 +69,7 @@ import com.google.firebase.auth.FirebaseUser
 fun ProfileBottomSheet(
     authViewModel: AuthViewModel,
     onDismiss: () -> Unit,
+    onHistoryItemClick: (String) -> Unit = {},
     modifier: Modifier = Modifier,
     sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 ) {
@@ -71,6 +77,7 @@ fun ProfileBottomSheet(
     val isSigningIn by authViewModel.isSigningIn.collectAsState()
     val authError by authViewModel.authError.collectAsState()
     val userSubmissions by authViewModel.userSubmissions.collectAsState()
+    val scanHistory by authViewModel.scanHistory.collectAsState()
     val context = LocalContext.current
 
     ModalBottomSheet(
@@ -80,273 +87,369 @@ fun ProfileBottomSheet(
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         modifier = modifier
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .navigationBarsPadding()
-                .padding(bottom = 24.dp)
-        ) {
-            if (currentUser == null) {
-                // ==========================================
-                // WIDOK DLA UŻYTKOWNIKA NIEZALOGOWANEGO
-                // ==========================================
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 12.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
+        if (currentUser == null) {
+            // ==========================================
+            // WIDOK DLA UŻYTKOWNIKA NIEZALOGOWANEGO
+            // ==========================================
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp)
+                    .navigationBarsPadding()
+                    .padding(bottom = 32.dp, top = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = Color(0xFFF1F8F5),
+                    modifier = Modifier.size(72.dp)
                 ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = Color(0xFFF1F8F5),
-                        modifier = Modifier.size(72.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Default.AccountCircle,
-                                contentDescription = null,
-                                tint = Color(0xFF1E6F5C),
-                                modifier = Modifier.size(48.dp)
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    Text(
-                        text = "Zaloguj się do ZeroAllergens",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF1A1C1E),
-                        textAlign = TextAlign.Center
-                    )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    Text(
-                        text = "Zaloguj się przez konto Google, aby móc zgłaszać nowe produkty do bazy, śledzić status ich weryfikacji i współtworzyć społeczność bezpiecznego jedzenia.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Color(0xFF555555),
-                        textAlign = TextAlign.Center,
-                        lineHeight = 22.sp
-                    )
-
-                    if (authError != null) {
-                        Spacer(modifier = Modifier.height(14.dp))
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = Color(0xFFFFEBEE),
-                            border = BorderStroke(1.dp, Color(0xFFEF9A9A)),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                text = authError ?: "",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Color(0xFFC62828),
-                                modifier = Modifier.padding(12.dp),
-                                textAlign = TextAlign.Center
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(24.dp))
-
-                    Button(
-                        onClick = {
-                            authViewModel.signInWithGoogle(context)
-                        },
-                        enabled = !isSigningIn,
-                        shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF1E6F5C),
-                            contentColor = Color.White
-                        ),
-                        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(52.dp)
-                    ) {
-                        if (isSigningIn) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(24.dp),
-                                color = Color.White,
-                                strokeWidth = 2.5.dp
-                            )
-                        } else {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    imageVector = Icons.Default.Lock,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Text(
-                                    text = "Zaloguj się przez Google",
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 16.sp
-                                )
-                            }
-                        }
-                    }
-                }
-            } else {
-                // ==========================================
-                // WIDOK DLA UŻYTKOWNIKA ZALOGOWANEGO
-                // ==========================================
-                val user = currentUser!!
-
-                // Karta użytkownika
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (!user.photoUrl?.toString().isNullOrBlank()) {
-                        AsyncImage(
-                            model = user.photoUrl,
-                            contentDescription = "Zdjęcie profilowe",
-                            modifier = Modifier
-                                .size(56.dp)
-                                .clip(CircleShape),
-                            contentScale = ContentScale.Crop
-                        )
-                    } else {
-                        Surface(
-                            shape = CircleShape,
-                            color = Color(0xFFE8F5E9),
-                            modifier = Modifier.size(56.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Text(
-                                    text = (user.displayName?.firstOrNull() ?: user.email?.firstOrNull() ?: 'U').uppercase(),
-                                    style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF1E6F5C)
-                                )
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.width(14.dp))
-
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = user.displayName ?: "Użytkownik",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF1A1C1E)
-                        )
-                        if (!user.email.isNullOrBlank()) {
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = user.email ?: "",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Color(0xFF757575)
-                            )
-                        }
-                    }
-
-                    OutlinedButton(
-                        onClick = { authViewModel.signOut() },
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = Color(0xFFC62828)
-                        ),
-                        border = BorderStroke(1.dp, Color(0xFFEF9A9A)),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
-                    ) {
+                    Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.Logout,
-                            contentDescription = "Wyloguj się",
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = "Wyloguj",
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 13.sp
+                            imageVector = Icons.Default.AccountCircle,
+                            contentDescription = null,
+                            tint = Color(0xFF1E6F5C),
+                            modifier = Modifier.size(48.dp)
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(18.dp))
-                HorizontalDivider(color = Color(0xFFEEEEEE))
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // Sekcja „Moje zgłoszone produkty”
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Moje zgłoszone produkty",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF1A1C1E)
-                    )
+                Text(
+                    text = "Zaloguj się do ZeroAllergens",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF1A1C1E),
+                    textAlign = TextAlign.Center
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Text(
+                    text = "Zaloguj się przez konto Google, aby móc zgłaszać nowe produkty do bazy, śledzić status ich weryfikacji i współtworzyć społeczność bezpiecznego jedzenia.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color(0xFF555555),
+                    textAlign = TextAlign.Center,
+                    lineHeight = 22.sp
+                )
+
+                if (authError != null) {
+                    Spacer(modifier = Modifier.height(14.dp))
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = Color(0xFFF1F8F5)
+                        shape = RoundedCornerShape(10.dp),
+                        color = Color(0xFFFFEBEE),
+                        border = BorderStroke(1.dp, Color(0xFFEF9A9A)),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = "${userSubmissions.size}",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF1E6F5C),
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            text = authError ?: "",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color(0xFFC62828),
+                            modifier = Modifier.padding(12.dp),
+                            textAlign = TextAlign.Center
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(24.dp))
 
-                if (userSubmissions.isEmpty()) {
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = Color(0xFFF8F9FA),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 12.dp)
+                Button(
+                    onClick = { authViewModel.signInWithGoogle(context) },
+                    enabled = !isSigningIn,
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF1E6F5C),
+                        contentColor = Color.White
+                    ),
+                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                ) {
+                    if (isSigningIn) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(24.dp),
+                            color = Color.White,
+                            strokeWidth = 2.5.dp
+                        )
+                    } else {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Default.Lock,
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Text(
+                                text = "Zaloguj się przez Google",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 16.sp
+                            )
+                        }
+                    }
+                }
+            }
+        } else {
+            // ==========================================
+            // WIDOK DLA UŻYTKOWNIKA ZALOGOWANEGO
+            // Jeden scrollowalny LazyColumn z obiema sekcjami.
+            // ==========================================
+            val user = currentUser!!
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .fillMaxHeight(0.92f)
+                    .navigationBarsPadding(),
+                contentPadding = PaddingValues(
+                    start = 24.dp, end = 24.dp,
+                    top = 8.dp, bottom = 32.dp
+                )
+            ) {
+                // ---- Karta użytkownika ----
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
+                        if (!user.photoUrl?.toString().isNullOrBlank()) {
+                            AsyncImage(
+                                model = user.photoUrl,
+                                contentDescription = "Zdjęcie profilowe",
+                                modifier = Modifier
+                                    .size(56.dp)
+                                    .clip(CircleShape),
+                                contentScale = ContentScale.Crop
+                            )
+                        } else {
+                            Surface(
+                                shape = CircleShape,
+                                color = Color(0xFFE8F5E9),
+                                modifier = Modifier.size(56.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text(
+                                        text = (user.displayName?.firstOrNull()
+                                            ?: user.email?.firstOrNull() ?: 'U').uppercase(),
+                                        style = MaterialTheme.typography.titleLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFF1E6F5C)
+                                    )
+                                }
+                            }
+                        }
+                        Spacer(modifier = Modifier.width(14.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = user.displayName ?: "Użytkownik",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF1A1C1E)
+                            )
+                            if (!user.email.isNullOrBlank()) {
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = user.email ?: "",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Color(0xFF757575)
+                                )
+                            }
+                        }
+                        OutlinedButton(
+                            onClick = { authViewModel.signOut() },
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = Color(0xFFC62828)
+                            ),
+                            border = BorderStroke(1.dp, Color(0xFFEF9A9A)),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
                         ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.Logout,
+                                contentDescription = "Wyloguj się",
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "Wyloguj",
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 13.sp
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(18.dp))
+                    HorizontalDivider(color = Color(0xFFEEEEEE))
+                    Spacer(modifier = Modifier.height(16.dp))
+                }
+
+                // ---- Nagłówek historii skanowania ----
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Default.History,
+                                contentDescription = null,
+                                tint = Color(0xFF1E6F5C),
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Historia skanowania",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF1A1C1E)
+                            )
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = Color(0xFFF1F8F5)
+                        ) {
+                            Text(
+                                text = "${scanHistory.size}",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF1E6F5C),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                }
+
+                // ---- Karty historii skanowania ----
+                if (scanHistory.isEmpty()) {
+                    item {
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = Color(0xFFF8F9FA),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 20.dp, horizontal = 16.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.History,
+                                    contentDescription = null,
+                                    tint = Color(0xFFBDBDBD),
+                                    modifier = Modifier.size(36.dp)
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text = "Brak historii skanowania",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color(0xFF424242)
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = "Zeskanowane produkty będą pojawiać się tutaj.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Color(0xFF757575),
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(16.dp))
+                    }
+                } else {
+                    items(scanHistory, key = { it.barcode }) { item ->
+                        ScanHistoryCard(
+                            item = item,
+                            onClick = { onHistoryItemClick(item.barcode) }
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
+                }
+
+                // ---- Nagłówek sekcji zgłoszeń ----
+                item {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    HorizontalDivider(color = Color(0xFFEEEEEE))
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
                                 imageVector = Icons.Default.QrCode,
                                 contentDescription = null,
-                                tint = Color(0xFF9E9E9E),
-                                modifier = Modifier.size(40.dp)
+                                tint = Color(0xFF1E6F5C),
+                                modifier = Modifier.size(20.dp)
                             )
-                            Spacer(modifier = Modifier.height(10.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Brak zgłoszonych produktów",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = Color(0xFF424242)
+                                text = "Moje zgłoszone produkty",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF1A1C1E)
                             )
-                            Spacer(modifier = Modifier.height(4.dp))
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = Color(0xFFF1F8F5)
+                        ) {
                             Text(
-                                text = "Gdy zeskanujesz nieznany kod kreskowy, możesz przesłać zgłoszenie, które pojawi się na tej liście.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Color(0xFF757575),
-                                textAlign = TextAlign.Center
+                                text = "${userSubmissions.size}",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF1E6F5C),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                             )
                         }
                     }
-                } else {
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(340.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        items(userSubmissions, key = { it.id }) { submission ->
-                            SubmissionCard(submission = submission)
+                    Spacer(modifier = Modifier.height(10.dp))
+                }
+
+                // ---- Karty zgłoszeń ----
+                if (userSubmissions.isEmpty()) {
+                    item {
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = Color(0xFFF8F9FA),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 20.dp, horizontal = 16.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.QrCode,
+                                    contentDescription = null,
+                                    tint = Color(0xFF9E9E9E),
+                                    modifier = Modifier.size(36.dp)
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text = "Brak zgłoszonych produktów",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color(0xFF424242)
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = "Gdy zeskanujesz nieznany kod kreskowy, możesz przesłać zgłoszenie.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Color(0xFF757575),
+                                    textAlign = TextAlign.Center
+                                )
+                            }
                         }
+                    }
+                } else {
+                    items(userSubmissions, key = { it.id }) { submission ->
+                        SubmissionCard(submission = submission)
+                        Spacer(modifier = Modifier.height(8.dp))
                     }
                 }
             }
@@ -354,9 +457,86 @@ fun ProfileBottomSheet(
     }
 }
 
-/**
- * Karta pojedynczego zgłoszenia użytkownika z plakietką statusu.
- */
+// ---------------------------------------------------------------------------
+// Karta historii skanowania — kliknięcie ładuje produkt na głównym ekranie
+// ---------------------------------------------------------------------------
+
+@Composable
+private fun ScanHistoryCard(
+    item: ScanHistoryItem,
+    onClick: () -> Unit
+) {
+    ElevatedCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.elevatedCardColors(
+            containerColor = Color(0xFFFAFBFB)
+        ),
+        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 2.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Miniaturka produktu
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = Color(0xFFF1F8F5),
+                modifier = Modifier.size(56.dp)
+            ) {
+                AsyncImage(
+                    model = item.imageUrl,
+                    contentDescription = item.productName,
+                    contentScale = ContentScale.Crop,
+                    placeholder = rememberVectorPainter(Icons.Default.Restaurant),
+                    error = rememberVectorPainter(Icons.Default.Restaurant),
+                    fallback = rememberVectorPainter(Icons.Default.Restaurant),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = item.productName.ifBlank { "Produkt ${item.barcode}" },
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF1A1C1E),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (item.brand.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = item.brand,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color(0xFF616161),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                if (item.formattedDate.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = item.formattedDate,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color(0xFF9E9E9E)
+                    )
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Karta pojedynczego zgłoszenia użytkownika z plakietką statusu
+// ---------------------------------------------------------------------------
+
 @Composable
 private fun SubmissionCard(submission: UserSubmission) {
     ElevatedCard(
@@ -443,9 +623,9 @@ private fun SubmissionCard(submission: UserSubmission) {
 
 /**
  * Plakietka statusu zgłoszenia:
- * 🟡 PENDING -> „Oczekuje na weryfikację”
- * 🟢 APPROVED -> „Zatwierdzony i dodany do bazy”
- * 🔴 REJECTED -> „Odrzucony”
+ * 🟡 PENDING  → „Oczekuje na weryfikację"
+ * 🟢 APPROVED → „Zatwierdzony i dodany do bazy"
+ * 🔴 REJECTED → „Odrzucony"
  */
 @Composable
 private fun StatusChip(status: SubmissionStatus) {

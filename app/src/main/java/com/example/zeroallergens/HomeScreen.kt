@@ -95,6 +95,7 @@ fun HomeScreen(
     lastScannedBarcode: String? = null,
     productUiState: ProductUiState = ProductUiState.Idle,
     onProductAdded: (String) -> Unit = {},
+    onHistoryItemClick: (String) -> Unit = {},
     authViewModel: AuthViewModel = remember { AuthViewModel() },
     modifier: Modifier = Modifier
 ) {
@@ -596,7 +597,11 @@ fun HomeScreen(
     if (showProfileSheet) {
         ProfileBottomSheet(
             authViewModel = authViewModel,
-            onDismiss = { showProfileSheet = false }
+            onDismiss = { showProfileSheet = false },
+            onHistoryItemClick = { barcode ->
+                showProfileSheet = false
+                onHistoryItemClick(barcode)
+            }
         )
     }
 

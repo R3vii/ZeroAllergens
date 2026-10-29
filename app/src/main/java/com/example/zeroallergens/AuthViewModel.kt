@@ -1,6 +1,7 @@
 package com.example.zeroallergens
 
 import android.content.Context
+import android.util.Log
 import android.widget.Toast
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
@@ -47,6 +49,30 @@ class AuthViewModel : ViewModel() {
             } else {
                 flowOf(emptyList())
             }
+        }
+        .catch { e ->
+            Log.e("AuthViewModel", "Błąd strumienia zgłoszeń", e)
+            emit(emptyList())
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
+
+    // Strumień historii skanowania użytkownika pobierany na żywo z Firebase
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val scanHistory: StateFlow<List<ScanHistoryItem>> = _currentUser
+        .flatMapLatest { user ->
+            if (user != null) {
+                HistoryRepository.getUserScanHistory(user.uid)
+            } else {
+                flowOf(emptyList())
+            }
+        }
+        .catch { e ->
+            Log.e("AuthViewModel", "Błąd strumienia historii skanowania", e)
+            emit(emptyList())
         }
         .stateIn(
             scope = viewModelScope,
@@ -158,6 +184,21 @@ class AuthViewModel : ViewModel() {
     fun signOut() {
         auth.signOut()
         _currentUser.value = null
+    }
+
+    /**
+     * Zapisuje produkt w historii skanowania zalogowanego użytkownika.
+     * Uruchamiana asynchronicznie w tle — błędy są logowane, nie crashują UI.
+     */
+    fun saveToHistory(barcode: String, product: Product) {
+        val uid = _currentUser.value?.uid ?: return
+        viewModelScope.launch {
+            runCatching {
+                HistoryRepository.saveToHistory(uid, barcode, product)
+            }.onFailure { e ->
+                Log.e("AuthViewModel", "Nieoczekiwany błąd zapisu historii", e)
+            }
+        }
     }
 
     fun clearError() {
