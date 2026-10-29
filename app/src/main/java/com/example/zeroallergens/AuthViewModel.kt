@@ -1,10 +1,13 @@
 package com.example.zeroallergens
 
 import android.content.Context
+import android.widget.Toast
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.GetCredentialException
+import androidx.credentials.exceptions.NoCredentialException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
@@ -67,11 +70,10 @@ class AuthViewModel : ViewModel() {
 
             try {
                 val credentialManager = CredentialManager.create(context)
-                val serverClientId = context.getString(R.string.default_web_client_id)
 
                 val googleIdOption = GetGoogleIdOption.Builder()
-                    .setFilterByAuthorizedAccounts(false)
-                    .setServerClientId(serverClientId)
+                    .setFilterByAuthorizedAccounts(false) // Pozwala nowym użytkownikom zarejestrować się dowolnym kontem z telefonu
+                    .setServerClientId(context.getString(R.string.default_web_client_id)) // Pobierane automatycznie z google-services.json
                     .setAutoSelectEnabled(false)
                     .build()
 
@@ -109,20 +111,41 @@ class AuthViewModel : ViewModel() {
                     } else {
                         val msg = authResult.exceptionOrNull()?.localizedMessage ?: "Błąd uwierzytelniania w Firebase"
                         _authError.value = msg
+                        Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
                         onFailure(msg)
                     }
                 } else {
                     val msg = "Nieobsługiwany typ poświadczenia"
                     _authError.value = msg
+                    Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
                     onFailure(msg)
                 }
             } catch (e: GetCredentialCancellationException) {
-                // Użytkownik anulował okno wyboru konta Google
+                // Użytkownik anulował okno wyboru konta Google - brak błędu
                 _authError.value = null
+            } catch (e: NoCredentialException) {
+                val friendlyMsg = "Nie znaleziono konta Google. Upewnij się, że jesteś zalogowany na swoim telefonie."
+                _authError.value = friendlyMsg
+                Toast.makeText(context, friendlyMsg, Toast.LENGTH_LONG).show()
+                onFailure(friendlyMsg)
+            } catch (e: GetCredentialException) {
+                val friendlyMsg = if (e.message?.contains("No credentials available", ignoreCase = true) == true) {
+                    "Nie znaleziono konta Google. Upewnij się, że jesteś zalogowany na swoim telefonie."
+                } else {
+                    e.localizedMessage ?: "Błąd podczas logowania przez Google"
+                }
+                _authError.value = friendlyMsg
+                Toast.makeText(context, friendlyMsg, Toast.LENGTH_LONG).show()
+                onFailure(friendlyMsg)
             } catch (e: Exception) {
-                val msg = e.localizedMessage ?: "Nie udało się zalogować przez Google"
-                _authError.value = msg
-                onFailure(msg)
+                val friendlyMsg = if (e.message?.contains("No credentials available", ignoreCase = true) == true) {
+                    "Nie znaleziono konta Google. Upewnij się, że jesteś zalogowany na swoim telefonie."
+                } else {
+                    e.localizedMessage ?: "Nie udało się zalogować przez Google"
+                }
+                _authError.value = friendlyMsg
+                Toast.makeText(context, friendlyMsg, Toast.LENGTH_LONG).show()
+                onFailure(friendlyMsg)
             } finally {
                 _isSigningIn.value = false
             }

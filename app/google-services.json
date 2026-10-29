@@ -12,7 +12,20 @@
           "package_name": "com.example.zeroallergens"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "425511254235-1ipra6e8gfp19190q674pqme9cam0lf6.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.zeroallergens",
+            "certificate_hash": "184d618892665ca4d1d137dd6db32c25efa55923"
+          }
+        },
+        {
+          "client_id": "425511254235-e3guqn78iu5937bpk766ucmau8jhv68p.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyBqEf2IOeKXNnBhHFelyefmFco-oVpS4Xw"
@@ -20,7 +33,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "425511254235-e3guqn78iu5937bpk766ucmau8jhv68p.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }
