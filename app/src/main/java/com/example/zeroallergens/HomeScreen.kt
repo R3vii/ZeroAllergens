@@ -194,11 +194,11 @@ fun HomeScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color(0xFFF1F8F5)
+                    containerColor = MaterialTheme.colorScheme.surface
                 )
             )
         },
-        containerColor = Color(0xFFF8F9FA),
+        containerColor = MaterialTheme.colorScheme.background,
         modifier = modifier
     ) { innerPadding ->
         val scrollState = rememberScrollState()
@@ -217,14 +217,14 @@ fun HomeScreen(
                 style = MaterialTheme.typography.headlineSmall,
                 textAlign = TextAlign.Center,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF1A1C1E)
+                color = MaterialTheme.colorScheme.onBackground
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = "Zeskanuj kod kreskowy i dowiedz się więcej o składnikach",
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
-                color = Color(0xFF42474E),
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
                 fontWeight = FontWeight.Medium
             )
             Spacer(modifier = Modifier.height(24.dp))
@@ -241,7 +241,7 @@ fun HomeScreen(
                         .padding(bottom = 24.dp),
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.elevatedCardColors(
-                        containerColor = Color.White
+                        containerColor = MaterialTheme.colorScheme.surface
                     ),
                     elevation = CardDefaults.elevatedCardElevation(defaultElevation = 4.dp)
                 ) {
@@ -261,7 +261,7 @@ fun HomeScreen(
                             text = "Pobieranie danych z internetu...",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
-                            color = Color(0xFF1A1C1E),
+                            color = MaterialTheme.colorScheme.onSurface,
                             textAlign = TextAlign.Center
                         )
                         if (lastScannedBarcode != null) {
@@ -269,7 +269,7 @@ fun HomeScreen(
                             Text(
                                 text = "Kod: $lastScannedBarcode",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Color(0xFF42474E)
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                             )
                         }
                     }
@@ -290,7 +290,7 @@ fun HomeScreen(
                             .padding(bottom = 24.dp),
                         shape = RoundedCornerShape(16.dp),
                         colors = CardDefaults.elevatedCardColors(
-                            containerColor = Color.White
+                            containerColor = MaterialTheme.colorScheme.surface
                         ),
                         elevation = CardDefaults.elevatedCardElevation(defaultElevation = 6.dp)
                     ) {
@@ -309,8 +309,8 @@ fun HomeScreen(
                                 Surface(
                                     modifier = Modifier.size(100.dp),
                                     shape = RoundedCornerShape(16.dp),
-                                    color = Color(0xFFF1F8F5),
-                                    border = BorderStroke(1.dp, Color(0xFFE2E8E4))
+                                    color = MaterialTheme.colorScheme.surfaceVariant,
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                                 ) {
                                     AsyncImage(
                                         model = product.imageUrl ?: product.effectiveImageUrl,
@@ -333,14 +333,14 @@ fun HomeScreen(
                                         text = product.productName ?: product.product_name ?: "Brak nazwy",
                                         style = MaterialTheme.typography.titleLarge,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF1A1C1E)
+                                        color = MaterialTheme.colorScheme.onSurface
                                     )
                                     if (!product.brands.isNullOrBlank()) {
                                         Spacer(modifier = Modifier.height(4.dp))
                                         Text(
                                             text = product.brands,
                                             style = MaterialTheme.typography.bodyMedium,
-                                            color = Color(0xFF555555)
+                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                                         )
                                     }
                                     if (product.isVerified) {
@@ -407,7 +407,7 @@ fun HomeScreen(
                             Spacer(modifier = Modifier.height(18.dp))
 
                             // --- 4. Stopka: Dyskretna informacja o źródle danych i kodzie kreskowym ---
-                            HorizontalDivider(color = Color(0xFFEEEEEE))
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                             Spacer(modifier = Modifier.height(12.dp))
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -418,7 +418,7 @@ fun HomeScreen(
                                     Text(
                                         text = "Kod: $lastScannedBarcode",
                                         style = MaterialTheme.typography.labelMedium,
-                                        color = Color(0xFF757575),
+                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                                         fontWeight = FontWeight.Medium
                                     )
                                 } else {
@@ -428,12 +428,12 @@ fun HomeScreen(
                                 if (productUiState.source != null) {
                                     Surface(
                                         shape = RoundedCornerShape(8.dp),
-                                        color = Color(0xFFF1F8F5)
+                                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
                                     ) {
                                         Text(
                                             text = "Źródło: ${productUiState.source}",
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = Color(0xFF1E6F5C),
+                                            color = MaterialTheme.colorScheme.primary,
                                             fontWeight = FontWeight.SemiBold,
                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                         )
@@ -458,7 +458,7 @@ fun HomeScreen(
                             .padding(bottom = 24.dp),
                         shape = RoundedCornerShape(16.dp),
                         colors = CardDefaults.elevatedCardColors(
-                            containerColor = Color.White
+                            containerColor = MaterialTheme.colorScheme.surface
                         ),
                         elevation = CardDefaults.elevatedCardElevation(defaultElevation = 4.dp)
                     ) {
@@ -487,7 +487,7 @@ fun HomeScreen(
                                 text = productUiState.message,
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF1A1C1E),
+                                color = MaterialTheme.colorScheme.onSurface,
                                 textAlign = TextAlign.Center
                             )
                             if (lastScannedBarcode != null) {
@@ -495,7 +495,7 @@ fun HomeScreen(
                                 Text(
                                     text = "Kod: $lastScannedBarcode",
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = Color(0xFF757575)
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                                 )
                                 Spacer(modifier = Modifier.height(16.dp))
                                 OutlinedButton(
@@ -544,7 +544,7 @@ fun HomeScreen(
                         .padding(bottom = 24.dp),
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.elevatedCardColors(
-                        containerColor = Color.White
+                        containerColor = MaterialTheme.colorScheme.surface
                     ),
                     elevation = CardDefaults.elevatedCardElevation(defaultElevation = 4.dp)
                 ) {
@@ -557,14 +557,14 @@ fun HomeScreen(
                         Text(
                             text = "Ostatnio zeskanowany produkt:",
                             style = MaterialTheme.typography.labelMedium,
-                            color = Color(0xFF42474E)
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
                             text = lastScannedBarcode,
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF1A1C1E)
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
@@ -836,14 +836,14 @@ private fun IngredientsSection(
 
     Surface(
         shape = RoundedCornerShape(12.dp),
-        color = Color(0xFFF9FBF9),
-        border = BorderStroke(1.dp, Color(0xFFE2E8E4)),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
         modifier = Modifier.fillMaxWidth()
     ) {
         Text(
             text = annotatedIngredients,
             style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 22.sp),
-            color = Color(0xFF1A1C1E),
+            color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(14.dp)
         )
     }
@@ -900,7 +900,7 @@ private fun IngredientDetailSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = Color.White,
+        containerColor = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
     ) {
         Column(
@@ -939,18 +939,18 @@ private fun IngredientDetailSheet(
                         text = ingredientName,
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF1A1C1E)
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
                         text = "Szczegóły składnika",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFF757575)
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                     )
                 }
             }
 
             Spacer(modifier = Modifier.height(18.dp))
-            HorizontalDivider(color = Color(0xFFE0E0E0))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
             Spacer(modifier = Modifier.height(18.dp))
 
             // Plakietka statusu
@@ -980,7 +980,7 @@ private fun IngredientDetailSheet(
             Text(
                 text = explanation,
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color(0xFF424242),
+                color = MaterialTheme.colorScheme.onSurface,
                 lineHeight = 22.sp
             )
         }

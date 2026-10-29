@@ -1,0 +1,114 @@
+package com.example.zeroallergens
+
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+
+enum class MainNavigationTab {
+    SCANNER,
+    SETTINGS
+}
+
+@Composable
+fun MainScreen(
+    onStartScanClick: () -> Unit,
+    lastScannedBarcode: String?,
+    productUiState: ProductUiState,
+    onProductAdded: (String) -> Unit,
+    onHistoryItemClick: (String) -> Unit,
+    authViewModel: AuthViewModel,
+    themeViewModel: ThemeViewModel,
+    modifier: Modifier = Modifier
+) {
+    var selectedTab by remember { mutableStateOf(MainNavigationTab.SCANNER) }
+
+    Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        bottomBar = {
+            NavigationBar(
+                containerColor = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.onSurface
+            ) {
+                NavigationBarItem(
+                    selected = selectedTab == MainNavigationTab.SCANNER,
+                    onClick = { selectedTab = MainNavigationTab.SCANNER },
+                    icon = {
+                        Icon(
+                            imageVector = Icons.Default.QrCodeScanner,
+                            contentDescription = "Skaner"
+                        )
+                    },
+                    label = {
+                        Text("Skaner")
+                    },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                        indicatorColor = MaterialTheme.colorScheme.primaryContainer
+                    )
+                )
+
+                NavigationBarItem(
+                    selected = selectedTab == MainNavigationTab.SETTINGS,
+                    onClick = { selectedTab = MainNavigationTab.SETTINGS },
+                    icon = {
+                        Icon(
+                            imageVector = Icons.Default.Settings,
+                            contentDescription = "Ustawienia"
+                        )
+                    },
+                    label = {
+                        Text("Ustawienia")
+                    },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                        indicatorColor = MaterialTheme.colorScheme.primaryContainer
+                    )
+                )
+            }
+        },
+        containerColor = MaterialTheme.colorScheme.background,
+        modifier = modifier
+    ) { innerPadding ->
+        when (selectedTab) {
+            MainNavigationTab.SCANNER -> {
+                HomeScreen(
+                    onStartScanClick = onStartScanClick,
+                    lastScannedBarcode = lastScannedBarcode,
+                    productUiState = productUiState,
+                    onProductAdded = onProductAdded,
+                    onHistoryItemClick = onHistoryItemClick,
+                    authViewModel = authViewModel,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(bottom = innerPadding.calculateBottomPadding())
+                )
+            }
+            MainNavigationTab.SETTINGS -> {
+                SettingsScreen(
+                    themeViewModel = themeViewModel,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(bottom = innerPadding.calculateBottomPadding())
+                )
+            }
+        }
+    }
+}

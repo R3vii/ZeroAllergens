@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,7 +27,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         UserSubmissionsCache.init(applicationContext)
         setContent {
-            ZeroAllergensTheme {
+            val themeViewModel = remember { ThemeViewModel(application) }
+            val isDarkTheme by themeViewModel.isDarkTheme.collectAsState()
+
+            ZeroAllergensTheme(darkTheme = isDarkTheme) {
                 var currentScreen by remember { mutableStateOf(AppScreen.SPLASH) }
                 var lastScannedBarcode by remember { mutableStateOf<String?>(null) }
                 var productUiState by remember { mutableStateOf<ProductUiState>(ProductUiState.Idle) }
@@ -64,7 +68,7 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                     AppScreen.HOME -> {
-                        HomeScreen(
+                        MainScreen(
                             onStartScanClick = {
                                 currentScreen = AppScreen.CAMERA
                             },
@@ -73,12 +77,12 @@ class MainActivity : ComponentActivity() {
                             onProductAdded = { barcode ->
                                 loadProduct(barcode)
                             },
-                            // Kliknięcie karty historii zamyka profil i ładuje produkt
                             onHistoryItemClick = { barcode ->
                                 currentScreen = AppScreen.HOME
                                 loadProduct(barcode)
                             },
                             authViewModel = authViewModel,
+                            themeViewModel = themeViewModel,
                             modifier = Modifier.fillMaxSize()
                         )
                     }
