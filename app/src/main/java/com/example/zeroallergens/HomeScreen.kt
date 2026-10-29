@@ -25,6 +25,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Help
 import androidx.compose.material.icons.filled.CenterFocusWeak
@@ -84,9 +89,24 @@ fun HomeScreen(
     onStartScanClick: () -> Unit,
     lastScannedBarcode: String? = null,
     productUiState: ProductUiState = ProductUiState.Idle,
+    onProductAdded: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val snackbarHostState = remember { SnackbarHostState() }
+    var showAddProductSheet by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
     Scaffold(
+        snackbarHost = {
+            SnackbarHost(hostState = snackbarHostState) { data ->
+                Snackbar(
+                    snackbarData = data,
+                    containerColor = Color(0xFF2E7D32),
+                    contentColor = Color.White,
+                    shape = RoundedCornerShape(10.dp)
+                )
+            }
+        },
         topBar = {
             CenterAlignedTopAppBar(
                 title = {
@@ -372,7 +392,7 @@ fun HomeScreen(
                             .padding(bottom = 24.dp),
                         shape = RoundedCornerShape(16.dp),
                         colors = CardDefaults.elevatedCardColors(
-                            containerColor = MaterialTheme.colorScheme.errorContainer
+                            containerColor = Color.White
                         ),
                         elevation = CardDefaults.elevatedCardElevation(defaultElevation = 4.dp)
                     ) {
@@ -382,20 +402,57 @@ fun HomeScreen(
                                 .padding(20.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
+                            Surface(
+                                shape = CircleShape,
+                                color = Color(0xFFFFEBEE),
+                                modifier = Modifier.size(52.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Default.Warning,
+                                        contentDescription = null,
+                                        tint = Color(0xFFC62828),
+                                        modifier = Modifier.size(28.dp)
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(12.dp))
                             Text(
                                 text = productUiState.message,
                                 style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF1A1C1E),
                                 textAlign = TextAlign.Center
                             )
                             if (lastScannedBarcode != null) {
-                                Spacer(modifier = Modifier.height(8.dp))
+                                Spacer(modifier = Modifier.height(6.dp))
                                 Text(
                                     text = "Kod: $lastScannedBarcode",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.8f)
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = Color(0xFF757575)
                                 )
+                                Spacer(modifier = Modifier.height(16.dp))
+                                OutlinedButton(
+                                    onClick = { showAddProductSheet = true },
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        contentColor = Color(0xFF1E6F5C)
+                                    ),
+                                    border = BorderStroke(1.5.dp, Color(0xFF1E6F5C)),
+                                    shape = RoundedCornerShape(12.dp),
+                                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Add,
+                                        contentDescription = "+ Dodaj ten produkt",
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = "+ Dodaj ten produkt",
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 15.sp
+                                    )
+                                }
                             }
                         }
                     }
@@ -457,6 +514,27 @@ fun HomeScreen(
                 )
             }
         }
+    }
+
+    // ModalBottomSheet z formularzem zgłaszania produktu
+    if (showAddProductSheet && lastScannedBarcode != null) {
+        AddProductBottomSheet(
+            barcode = lastScannedBarcode,
+            onDismiss = { showAddProductSheet = false },
+            onSubmitSuccess = {
+                showAddProductSheet = false
+                scope.launch {
+                    snackbarHostState.showSnackbar(
+                        message = "Dziękujemy! Zgłoszenie zostało przesłane i czeka na sprawdzenie przez administratora."
+                    )
+                }
+            },
+            onError = { errorMsg ->
+                scope.launch {
+                    snackbarHostState.showSnackbar(errorMsg)
+                }
+            }
+        )
     }
 }
 

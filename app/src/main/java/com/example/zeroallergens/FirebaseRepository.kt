@@ -1,5 +1,6 @@
 package com.example.zeroallergens
 
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
@@ -41,6 +42,80 @@ object FirebaseRepository {
                 }
         } catch (e: Exception) {
             continuation.resume(null)
+        }
+    }
+
+    suspend fun addProduct(
+        barcode: String,
+        name: String,
+        brand: String,
+        ingredients: String,
+        containsGluten: Boolean
+    ): Result<Unit> = suspendCancellableCoroutine { continuation ->
+        try {
+            val productData = hashMapOf(
+                "name" to name,
+                "brand" to brand,
+                "ingredients" to ingredients,
+                "containsGluten" to containsGluten,
+                "verified" to false
+            )
+
+            firestore.collection("products")
+                .document(barcode)
+                .set(productData)
+                .addOnSuccessListener {
+                    if (continuation.isActive) {
+                        continuation.resume(Result.success(Unit))
+                    }
+                }
+                .addOnFailureListener { exception ->
+                    if (continuation.isActive) {
+                        continuation.resume(Result.failure(exception))
+                    }
+                }
+        } catch (e: Exception) {
+            if (continuation.isActive) {
+                continuation.resume(Result.failure(e))
+            }
+        }
+    }
+
+    suspend fun submitProductForReview(
+        barcode: String,
+        name: String,
+        brand: String,
+        ingredients: String,
+        containsGluten: Boolean
+    ): Result<Unit> = suspendCancellableCoroutine { continuation ->
+        try {
+            val submissionData = hashMapOf(
+                "barcode" to barcode,
+                "name" to name,
+                "brand" to brand,
+                "ingredients" to ingredients,
+                "containsGluten" to containsGluten,
+                "status" to "PENDING",
+                "submittedAt" to FieldValue.serverTimestamp()
+            )
+
+            firestore.collection("pending_products")
+                .document(barcode)
+                .set(submissionData)
+                .addOnSuccessListener {
+                    if (continuation.isActive) {
+                        continuation.resume(Result.success(Unit))
+                    }
+                }
+                .addOnFailureListener { exception ->
+                    if (continuation.isActive) {
+                        continuation.resume(Result.failure(exception))
+                    }
+                }
+        } catch (e: Exception) {
+            if (continuation.isActive) {
+                continuation.resume(Result.failure(e))
+            }
         }
     }
 }

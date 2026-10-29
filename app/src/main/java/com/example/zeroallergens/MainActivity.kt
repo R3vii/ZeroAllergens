@@ -32,6 +32,27 @@ class MainActivity : ComponentActivity() {
                 var lastScannedBarcode by remember { mutableStateOf<String?>(null) }
                 var productUiState by remember { mutableStateOf<ProductUiState>(ProductUiState.Idle) }
 
+                fun loadProduct(barcode: String) {
+                    lastScannedBarcode = barcode
+                    productUiState = ProductUiState.Loading
+
+                    lifecycleScope.launch {
+                        try {
+                            val result = ProductRepository.getProduct(barcode)
+                            if (result.product != null) {
+                                productUiState = ProductUiState.Success(
+                                    product = result.product,
+                                    source = result.source
+                                )
+                            } else {
+                                productUiState = ProductUiState.Error("Brak produktu w bazie Open Food Facts")
+                            }
+                        } catch (e: Exception) {
+                            productUiState = ProductUiState.Error("Brak produktu w bazie Open Food Facts")
+                        }
+                    }
+                }
+
                 when (currentScreen) {
                     AppScreen.SPLASH -> {
                         SplashScreen(
@@ -47,6 +68,9 @@ class MainActivity : ComponentActivity() {
                             },
                             lastScannedBarcode = lastScannedBarcode,
                             productUiState = productUiState,
+                            onProductAdded = { barcode ->
+                                loadProduct(barcode)
+                            },
                             modifier = Modifier.fillMaxSize()
                         )
                     }
@@ -56,25 +80,8 @@ class MainActivity : ComponentActivity() {
                                 currentScreen = AppScreen.HOME
                             },
                             onBarcodeScanned = { barcode ->
-                                lastScannedBarcode = barcode
                                 currentScreen = AppScreen.HOME
-                                productUiState = ProductUiState.Loading
-
-                                lifecycleScope.launch {
-                                    try {
-                                        val result = ProductRepository.getProduct(barcode)
-                                        if (result.product != null) {
-                                            productUiState = ProductUiState.Success(
-                                                product = result.product,
-                                                source = result.source
-                                            )
-                                        } else {
-                                            productUiState = ProductUiState.Error("Brak produktu w bazie Open Food Facts")
-                                        }
-                                    } catch (e: Exception) {
-                                        productUiState = ProductUiState.Error("Brak produktu w bazie Open Food Facts")
-                                    }
-                                }
+                                loadProduct(barcode)
                             }
                         )
                     }
