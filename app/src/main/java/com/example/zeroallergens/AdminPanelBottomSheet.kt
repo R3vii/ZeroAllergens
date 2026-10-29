@@ -47,10 +47,8 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -80,6 +78,7 @@ fun AdminPanelBottomSheet(
     sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 ) {
     val pendingSubmissions by adminViewModel.pendingSubmissions.collectAsState()
+    val isLoading by adminViewModel.isLoading.collectAsState()
     val isProcessing by adminViewModel.isProcessing.collectAsState()
     val actionMessage by adminViewModel.actionMessage.collectAsState()
 
@@ -180,59 +179,85 @@ fun AdminPanelBottomSheet(
                 }
             }
 
-            // ---- Lista zgłoszeń ----
-            if (pendingSubmissions.isEmpty()) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 40.dp, horizontal = 24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.HourglassEmpty,
-                        contentDescription = null,
-                        tint = Color(0xFF9E9E9E),
-                        modifier = Modifier.size(48.dp)
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text(
-                        text = "Brak zgłoszeń do weryfikacji",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color(0xFF424242),
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = "Wszystkie zgłoszenia zostały rozpatrzone.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFF757575),
-                        textAlign = TextAlign.Center
-                    )
-                }
-            } else {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f, fill = false),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    items(pendingSubmissions, key = { it.id }) { submission ->
-                        PendingSubmissionCard(
-                            submission = submission,
-                            isProcessing = isProcessing,
-                            onApprove = { name, brand, ingredients, imageUrl ->
-                                adminViewModel.clearActionMessage()
-                                adminViewModel.approveSubmission(
-                                    submission, name, brand, ingredients, imageUrl
-                                )
-                            },
-                            onReject = { reason ->
-                                adminViewModel.clearActionMessage()
-                                adminViewModel.rejectSubmission(submission, reason)
-                            }
+            // ---- Lista zgłoszeń (3 stany: ładowanie / puste / lista) ----
+            when {
+                isLoading -> {
+                    // Spinner podczas oczekiwania na pierwsze dane z Firestore
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 48.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(44.dp),
+                            color = Color(0xFF1A237E),
+                            strokeWidth = 4.dp
                         )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text(
+                            text = "Pobieranie zgłoszeń...",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color(0xFF616161)
+                        )
+                    }
+                }
+
+                pendingSubmissions.isEmpty() -> {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 40.dp, horizontal = 24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.HourglassEmpty,
+                            contentDescription = null,
+                            tint = Color(0xFF9E9E9E),
+                            modifier = Modifier.size(48.dp)
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(
+                            text = "Brak zgłoszeń do weryfikacji",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color(0xFF424242),
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = "Wszystkie zgłoszenia zostały rozpatrzone.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color(0xFF757575),
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+
+                else -> {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f, fill = false),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        items(pendingSubmissions, key = { it.id }) { submission ->
+                            PendingSubmissionCard(
+                                submission = submission,
+                                isProcessing = isProcessing,
+                                onApprove = { name, brand, ingredients, imageUrl ->
+                                    adminViewModel.clearActionMessage()
+                                    adminViewModel.approveSubmission(
+                                        submission, name, brand, ingredients, imageUrl
+                                    )
+                                },
+                                onReject = { reason ->
+                                    adminViewModel.clearActionMessage()
+                                    adminViewModel.rejectSubmission(submission, reason)
+                                }
+                            )
+                        }
                     }
                 }
             }

@@ -1,8 +1,8 @@
 package com.example.zeroallergens
 
+import android.util.Log
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.Query
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -167,38 +167,46 @@ object FirebaseRepository {
      * Pobiera w czasie rzeczywistym listę zgłoszeń oczekujących na weryfikację
      * (status == "PENDING"), posortowanych malejąco po dacie przesłania.
      * Przeznaczone wyłącznie dla administratora.
+     *
+     * Sortowanie odbywa się po stronie klienta (bez orderBy), aby uniknąć crashu
+     * spowodowanego brakującym indeksem złożonym lub dokumentami bez pola submittedAt.
+     * Błędy nasłuchiwania są logowane – Flow NIE jest zamykany, co zapobiega crashowi panelu.
      */
     fun getPendingSubmissionsFlow(): Flow<List<UserSubmission>> = callbackFlow {
         val listener = firestore.collection("pending_products")
             .whereEqualTo("status", "PENDING")
-            .orderBy("submittedAt", Query.Direction.DESCENDING)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
-                    close(error)
+                    // Logujemy błąd, ale NIE zamykamy flow – panel pozostaje otwarty
+                    Log.e("AdminPanel", "Błąd pobierania zgłoszeń z Firestore", error)
+                    // Emitujemy pustą listę, aby UI pokazało stan "brak danych"
+                    trySend(emptyList())
                     return@addSnapshotListener
                 }
-                if (snapshot != null) {
-                    val submissions = snapshot.documents.mapNotNull { doc ->
-                        try {
-                            UserSubmission(
-                                id = doc.id,
-                                barcode = doc.getString("barcode") ?: doc.id,
-                                name = doc.getString("name") ?: "",
-                                brand = doc.getString("brand") ?: "",
-                                ingredients = doc.getString("ingredients") ?: "",
-                                containsGluten = doc.getBoolean("containsGluten"),
-                                status = doc.getString("status") ?: "PENDING",
-                                userId = doc.getString("userId") ?: "",
-                                rejectionReason = doc.getString("rejectionReason"),
-                                submittedAt = doc.getTimestamp("submittedAt"),
-                                createdAt = doc.getTimestamp("createdAt")
-                            )
-                        } catch (_: Exception) {
-                            null
-                        }
-                    }
-                    trySend(submissions)
+                val submissions = snapshot?.documents?.mapNotNull { doc ->
+                    runCatching {
+                        UserSubmission(
+                            id = doc.id,
+                            barcode = doc.getString("barcode") ?: doc.id,
+                            name = doc.getString("name") ?: "",
+                            brand = doc.getString("brand") ?: "",
+                            ingredients = doc.getString("ingredients") ?: "",
+                            containsGluten = doc.getBoolean("containsGluten"),
+                            status = doc.getString("status") ?: "PENDING",
+                            userId = doc.getString("userId") ?: "",
+                            rejectionReason = doc.getString("rejectionReason"),
+                            submittedAt = doc.getTimestamp("submittedAt"),
+                            createdAt = doc.getTimestamp("createdAt")
+                        )
+                    }.onFailure { e ->
+                        Log.e("AdminPanel", "Błąd konwersji dokumentu ${doc.id}", e)
+                    }.getOrNull()
                 }
+                    // Sortowanie po stronie klienta: najnowsze na górze
+                    ?.sortedByDescending { it.submittedAt?.seconds ?: it.createdAt?.seconds ?: 0L }
+                    ?: emptyList()
+
+                trySend(submissions)
             }
         awaitClose { listener.remove() }
     }
