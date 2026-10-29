@@ -2,6 +2,9 @@ package com.example.zeroallergens
 
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 
@@ -86,6 +89,7 @@ object FirebaseRepository {
         name: String,
         brand: String,
         ingredients: String,
+        userId: String,
         containsGluten: Boolean? = null
     ): Result<Unit> = suspendCancellableCoroutine { continuation ->
         try {
@@ -96,7 +100,9 @@ object FirebaseRepository {
                 "ingredients" to ingredients,
                 "containsGluten" to containsGluten,
                 "status" to "PENDING",
-                "submittedAt" to FieldValue.serverTimestamp()
+                "userId" to userId,
+                "submittedAt" to FieldValue.serverTimestamp(),
+                "createdAt" to FieldValue.serverTimestamp()
             )
 
             firestore.collection("pending_products")
@@ -117,5 +123,42 @@ object FirebaseRepository {
                 continuation.resume(Result.failure(e))
             }
         }
+    }
+
+    /**
+     * Pobiera w czasie rzeczywistym listę zgłoszeń należących do danego użytkownika.
+     */
+    fun getUserSubmissionsFlow(userId: String): Flow<List<UserSubmission>> = callbackFlow {
+        val listener = firestore.collection("pending_products")
+            .whereEqualTo("userId", userId)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    close(error)
+                    return@addSnapshotListener
+                }
+                if (snapshot != null) {
+                    val submissions = snapshot.documents.mapNotNull { doc ->
+                        try {
+                            UserSubmission(
+                                id = doc.id,
+                                barcode = doc.getString("barcode") ?: doc.id,
+                                name = doc.getString("name") ?: "",
+                                brand = doc.getString("brand") ?: "",
+                                ingredients = doc.getString("ingredients") ?: "",
+                                containsGluten = doc.getBoolean("containsGluten"),
+                                status = doc.getString("status") ?: "PENDING",
+                                userId = doc.getString("userId") ?: "",
+                                rejectionReason = doc.getString("rejectionReason") ?: doc.getString("reason"),
+                                submittedAt = doc.getTimestamp("submittedAt"),
+                                createdAt = doc.getTimestamp("createdAt")
+                            )
+                        } catch (_: Exception) {
+                            null
+                        }
+                    }.sortedByDescending { it.createdAt ?: it.submittedAt }
+                    trySend(submissions)
+                }
+            }
+        awaitClose { listener.remove() }
     }
 }

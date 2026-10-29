@@ -32,6 +32,7 @@ class MainActivity : ComponentActivity() {
                 var currentScreen by remember { mutableStateOf(AppScreen.SPLASH) }
                 var lastScannedBarcode by remember { mutableStateOf<String?>(null) }
                 var productUiState by remember { mutableStateOf<ProductUiState>(ProductUiState.Idle) }
+                val authViewModel = remember { AuthViewModel() }
 
                 fun loadProduct(barcode: String) {
                     lastScannedBarcode = barcode
@@ -72,6 +73,7 @@ class MainActivity : ComponentActivity() {
                             onProductAdded = { barcode ->
                                 loadProduct(barcode)
                             },
+                            authViewModel = authViewModel,
                             modifier = Modifier.fillMaxSize()
                         )
                     }

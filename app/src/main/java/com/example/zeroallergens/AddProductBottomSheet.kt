@@ -47,6 +47,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun AddProductBottomSheet(
     barcode: String,
+    userId: String,
     onDismiss: () -> Unit,
     onSubmitSuccess: () -> Unit,
     modifier: Modifier = Modifier,
@@ -228,6 +229,7 @@ fun AddProductBottomSheet(
                             name = name.trim(),
                             brand = brand.trim(),
                             ingredients = ingredients.trim(),
+                            userId = userId,
                             containsGluten = null
                         )
                         isLoading = false

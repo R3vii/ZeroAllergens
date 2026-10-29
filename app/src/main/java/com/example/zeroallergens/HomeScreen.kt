@@ -25,11 +25,15 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Help
 import androidx.compose.material.icons.filled.CenterFocusWeak
@@ -90,10 +94,13 @@ fun HomeScreen(
     lastScannedBarcode: String? = null,
     productUiState: ProductUiState = ProductUiState.Idle,
     onProductAdded: (String) -> Unit = {},
+    authViewModel: AuthViewModel = remember { AuthViewModel() },
     modifier: Modifier = Modifier
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
+    val currentUser by authViewModel.currentUser.collectAsState()
     var showAddProductSheet by remember { mutableStateOf(false) }
+    var showProfileSheet by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     Scaffold(
@@ -142,6 +149,30 @@ fun HomeScreen(
                             fontFamily = PoppinsFont,
                             letterSpacing = 1.sp
                         )
+                    }
+                },
+                actions = {
+                    IconButton(
+                        onClick = { showProfileSheet = true },
+                        modifier = Modifier.padding(end = 6.dp)
+                    ) {
+                        if (!currentUser?.photoUrl?.toString().isNullOrBlank()) {
+                            AsyncImage(
+                                model = currentUser?.photoUrl,
+                                contentDescription = "Profil użytkownika",
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(CircleShape),
+                                contentScale = ContentScale.Crop
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Default.AccountCircle,
+                                contentDescription = "Profil użytkownika",
+                                tint = Color(0xFF1E6F5C),
+                                modifier = Modifier.size(32.dp)
+                            )
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -450,7 +481,18 @@ fun HomeScreen(
                                 )
                                 Spacer(modifier = Modifier.height(16.dp))
                                 OutlinedButton(
-                                    onClick = { showAddProductSheet = true },
+                                    onClick = {
+                                        if (currentUser == null) {
+                                            scope.launch {
+                                                snackbarHostState.showSnackbar(
+                                                    message = "Zaloguj się przez Google, aby zgłosić nowy produkt."
+                                                )
+                                            }
+                                            showProfileSheet = true
+                                        } else {
+                                            showAddProductSheet = true
+                                        }
+                                    },
                                     colors = ButtonDefaults.outlinedButtonColors(
                                         contentColor = Color(0xFF1E6F5C)
                                     ),
@@ -533,10 +575,19 @@ fun HomeScreen(
         }
     }
 
+    // ModalBottomSheet profilu użytkownika
+    if (showProfileSheet) {
+        ProfileBottomSheet(
+            authViewModel = authViewModel,
+            onDismiss = { showProfileSheet = false }
+        )
+    }
+
     // ModalBottomSheet z formularzem zgłaszania produktu
     if (showAddProductSheet && lastScannedBarcode != null) {
         AddProductBottomSheet(
             barcode = lastScannedBarcode,
+            userId = currentUser?.uid ?: "",
             onDismiss = { showAddProductSheet = false },
             onSubmitSuccess = {
                 showAddProductSheet = false

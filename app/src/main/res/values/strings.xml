@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">ZeroAllergens</string>
+    <!-- Web Client ID dla Google Sign-In (Credential Manager). W razie potrzeby podmień na Client ID z konsoli Google Cloud / Firebase -->
+    <string name="default_web_client_id">425511254235-apps.googleusercontent.com</string>
 </resources>
