@@ -1,5 +1,7 @@
 package com.example.zeroallergens
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -87,27 +89,34 @@ fun MainScreen(
         containerColor = MaterialTheme.colorScheme.background,
         modifier = modifier
     ) { innerPadding ->
-        when (selectedTab) {
-            MainNavigationTab.SCANNER -> {
-                HomeScreen(
-                    onStartScanClick = onStartScanClick,
-                    lastScannedBarcode = lastScannedBarcode,
-                    productUiState = productUiState,
-                    onProductAdded = onProductAdded,
-                    onHistoryItemClick = onHistoryItemClick,
-                    authViewModel = authViewModel,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(bottom = innerPadding.calculateBottomPadding())
-                )
-            }
-            MainNavigationTab.SETTINGS -> {
-                SettingsScreen(
-                    themeViewModel = themeViewModel,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(bottom = innerPadding.calculateBottomPadding())
-                )
+        Crossfade(
+            targetState = selectedTab,
+            animationSpec = tween(durationMillis = 300),
+            label = "BottomNavCrossfade",
+            modifier = Modifier.fillMaxSize()
+        ) { currentTab ->
+            when (currentTab) {
+                MainNavigationTab.SCANNER -> {
+                    HomeScreen(
+                        onStartScanClick = onStartScanClick,
+                        lastScannedBarcode = lastScannedBarcode,
+                        productUiState = productUiState,
+                        onProductAdded = onProductAdded,
+                        onHistoryItemClick = onHistoryItemClick,
+                        authViewModel = authViewModel,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(bottom = innerPadding.calculateBottomPadding())
+                    )
+                }
+                MainNavigationTab.SETTINGS -> {
+                    SettingsScreen(
+                        themeViewModel = themeViewModel,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(bottom = innerPadding.calculateBottomPadding())
+                    )
+                }
             }
         }
     }

@@ -2,9 +2,14 @@ package com.example.zeroallergens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
@@ -25,6 +30,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -61,11 +67,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -191,6 +199,7 @@ fun ProfileBottomSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(52.dp)
+                        .bounceClick()
                 ) {
                     if (isSigningIn) {
                         CircularProgressIndicator(
@@ -354,7 +363,8 @@ private fun ProfileMainContent(
                     contentColor = Color(0xFFC62828)
                 ),
                 border = BorderStroke(1.dp, Color(0xFFEF9A9A)),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                modifier = Modifier.bounceClick()
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.Logout,
@@ -497,11 +507,27 @@ private fun ProfileHistoryContent(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = PaddingValues(bottom = 24.dp)
             ) {
-                items(scanHistory, key = { it.barcode }) { item ->
-                    ScanHistoryCard(
-                        item = item,
-                        onClick = { onHistoryItemClick(item.barcode) }
-                    )
+                itemsIndexed(scanHistory, key = { _, item -> item.barcode }) { index, item ->
+                    var isVisible by remember { mutableStateOf(false) }
+                    LaunchedEffect(Unit) {
+                        delay((index * 50L).coerceAtMost(600L))
+                        isVisible = true
+                    }
+                    AnimatedVisibility(
+                        visible = isVisible,
+                        enter = fadeIn(animationSpec = tween(250)) + slideInVertically(
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioMediumBouncy,
+                                stiffness = Spring.StiffnessLow
+                            ),
+                            initialOffsetY = { it / 3 }
+                        )
+                    ) {
+                        ScanHistoryCard(
+                            item = item,
+                            onClick = { onHistoryItemClick(item.barcode) }
+                        )
+                    }
                 }
             }
         }
@@ -607,8 +633,24 @@ private fun ProfileSubmissionsContent(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = PaddingValues(bottom = 24.dp)
             ) {
-                items(userSubmissions, key = { it.id }) { submission ->
-                    SubmissionCard(submission = submission)
+                itemsIndexed(userSubmissions, key = { _, submission -> submission.id }) { index, submission ->
+                    var isVisible by remember { mutableStateOf(false) }
+                    LaunchedEffect(Unit) {
+                        delay((index * 50L).coerceAtMost(600L))
+                        isVisible = true
+                    }
+                    AnimatedVisibility(
+                        visible = isVisible,
+                        enter = fadeIn(animationSpec = tween(250)) + slideInVertically(
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioMediumBouncy,
+                                stiffness = Spring.StiffnessLow
+                            ),
+                            initialOffsetY = { it / 3 }
+                        )
+                    ) {
+                        SubmissionCard(submission = submission)
+                    }
                 }
             }
         }
@@ -638,7 +680,9 @@ private fun ProfileNavCard(
             defaultElevation = 2.dp,
             pressedElevation = 4.dp
         ),
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier
+            .fillMaxWidth()
+            .bounceClick()
     ) {
         Row(
             modifier = Modifier
@@ -718,6 +762,7 @@ private fun ScanHistoryCard(
     ElevatedCard(
         modifier = Modifier
             .fillMaxWidth()
+            .bounceClick()
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.elevatedCardColors(
@@ -789,7 +834,9 @@ private fun ScanHistoryCard(
 @Composable
 private fun SubmissionCard(submission: UserSubmission) {
     ElevatedCard(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .bounceClick(),
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.elevatedCardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant

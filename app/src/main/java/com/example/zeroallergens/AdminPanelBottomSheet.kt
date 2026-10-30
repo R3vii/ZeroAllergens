@@ -1,8 +1,12 @@
 package com.example.zeroallergens
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -46,11 +51,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -244,21 +251,37 @@ fun AdminPanelBottomSheet(
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        items(pendingSubmissions, key = { it.id }) { submission ->
-                            PendingSubmissionCard(
-                                submission = submission,
-                                isProcessing = isProcessing,
-                                onApprove = { name, brand, ingredients, imageUrl ->
-                                    adminViewModel.clearActionMessage()
-                                    adminViewModel.approveSubmission(
-                                        submission, name, brand, ingredients, imageUrl
-                                    )
-                                },
-                                onReject = { reason ->
-                                    adminViewModel.clearActionMessage()
-                                    adminViewModel.rejectSubmission(submission, reason)
-                                }
-                            )
+                        itemsIndexed(pendingSubmissions, key = { _, submission -> submission.id }) { index, submission ->
+                            var isVisible by remember { mutableStateOf(false) }
+                            LaunchedEffect(Unit) {
+                                delay((index * 50L).coerceAtMost(600L))
+                                isVisible = true
+                            }
+                            AnimatedVisibility(
+                                visible = isVisible,
+                                enter = fadeIn(animationSpec = tween(250)) + slideInVertically(
+                                    animationSpec = spring(
+                                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                                        stiffness = Spring.StiffnessLow
+                                    ),
+                                    initialOffsetY = { it / 3 }
+                                )
+                            ) {
+                                PendingSubmissionCard(
+                                    submission = submission,
+                                    isProcessing = isProcessing,
+                                    onApprove = { name, brand, ingredients, imageUrl ->
+                                        adminViewModel.clearActionMessage()
+                                        adminViewModel.approveSubmission(
+                                            submission, name, brand, ingredients, imageUrl
+                                        )
+                                    },
+                                    onReject = { reason ->
+                                        adminViewModel.clearActionMessage()
+                                        adminViewModel.rejectSubmission(submission, reason)
+                                    }
+                                )
+                            }
                         }
                     }
                 }
@@ -295,7 +318,9 @@ private fun PendingSubmissionCard(
     )
 
     ElevatedCard(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .bounceClick(),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         elevation = CardDefaults.elevatedCardElevation(defaultElevation = 3.dp)
@@ -431,7 +456,9 @@ private fun PendingSubmissionCard(
                             contentColor = Color(0xFFC62828)
                         ),
                         border = BorderStroke(1.5.dp, Color(0xFFEF9A9A)),
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .weight(1f)
+                            .bounceClick()
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
@@ -458,7 +485,9 @@ private fun PendingSubmissionCard(
                             contentColor = MaterialTheme.colorScheme.onPrimary,
                             disabledContainerColor = MaterialTheme.colorScheme.outlineVariant
                         ),
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .weight(1f)
+                            .bounceClick()
                     ) {
                         if (isProcessing) {
                             CircularProgressIndicator(
@@ -494,7 +523,9 @@ private fun PendingSubmissionCard(
                         },
                         enabled = !isProcessing,
                         shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .weight(1f)
+                            .bounceClick()
                     ) {
                         Text(
                             text = "Anuluj",
@@ -514,7 +545,9 @@ private fun PendingSubmissionCard(
                             containerColor = Color(0xFFC62828),
                             contentColor = Color.White
                         ),
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .weight(1f)
+                            .bounceClick()
                     ) {
                         if (isProcessing) {
                             CircularProgressIndicator(

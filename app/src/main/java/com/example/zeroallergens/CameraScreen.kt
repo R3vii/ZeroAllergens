@@ -14,8 +14,16 @@ import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +34,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -50,7 +59,12 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -119,15 +133,155 @@ fun CameraScreen(
             val frameColor = if (scannedBarcode != null) {
                 Color(0xFF4CAF50)
             } else {
-                Color.White.copy(alpha = 0.7f)
+                Color.White
             }
+
+            // Kolor lasera skanera: czerwony podczas szukania, zielony po wykryciu
+            val laserColor = if (scannedBarcode != null) {
+                Color(0xFF4CAF50)
+            } else {
+                Color(0xFFE53935)
+            }
+
+            // Animowany Laser Skanera oraz pulsujące narożniki
+            val infiniteTransition = rememberInfiniteTransition(label = "ScannerAnimations")
+
+            // Przesuwanie linii skanera od góry do dołu ramki celownika
+            val laserProgress by infiniteTransition.animateFloat(
+                initialValue = 0f,
+                targetValue = 1f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(durationMillis = 2000, easing = LinearEasing),
+                    repeatMode = RepeatMode.Reverse
+                ),
+                label = "LaserProgress"
+            )
+
+            // Delikatne pulsowanie przezroczystości (alpha) dla narożników ramki skanera
+            val cornerAlpha by infiniteTransition.animateFloat(
+                initialValue = 0.45f,
+                targetValue = 1.0f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(durationMillis = 900, easing = FastOutSlowInEasing),
+                    repeatMode = RepeatMode.Reverse
+                ),
+                label = "CornerAlpha"
+            )
 
             Box(
                 modifier = Modifier
                     .size(260.dp)
                     .align(Alignment.Center)
-                    .border(3.dp, frameColor, RoundedCornerShape(16.dp))
-            )
+            ) {
+                // Subtelna baza obramowania
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .border(1.dp, frameColor.copy(alpha = 0.25f), RoundedCornerShape(16.dp))
+                )
+
+                // Narożniki ramki z delikatnym pulsowaniem przezroczystości (alpha)
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer { alpha = if (scannedBarcode != null) 1f else cornerAlpha }
+                ) {
+                    val strokeWidth = 4.dp.toPx()
+                    val cornerLength = 32.dp.toPx()
+                    val radius = 16.dp.toPx()
+                    val currentColor = frameColor
+
+                    // Lewy górny róg
+                    drawPath(
+                        path = Path().apply {
+                            moveTo(0f, cornerLength)
+                            lineTo(0f, radius)
+                            quadraticTo(0f, 0f, radius, 0f)
+                            lineTo(cornerLength, 0f)
+                        },
+                        color = currentColor,
+                        style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+                    )
+
+                    // Prawy górny róg
+                    drawPath(
+                        path = Path().apply {
+                            moveTo(size.width - cornerLength, 0f)
+                            lineTo(size.width - radius, 0f)
+                            quadraticTo(size.width, 0f, size.width, radius)
+                            lineTo(size.width, cornerLength)
+                        },
+                        color = currentColor,
+                        style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+                    )
+
+                    // Prawy dolny róg
+                    drawPath(
+                        path = Path().apply {
+                            moveTo(size.width, size.height - cornerLength)
+                            lineTo(size.width, size.height - radius)
+                            quadraticTo(size.width, size.height, size.width - radius, size.height)
+                            lineTo(size.width - cornerLength, size.height)
+                        },
+                        color = currentColor,
+                        style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+                    )
+
+                    // Lewy dolny róg
+                    drawPath(
+                        path = Path().apply {
+                            moveTo(cornerLength, size.height)
+                            lineTo(radius, size.height)
+                            quadraticTo(0f, size.height, 0f, size.height - radius)
+                            lineTo(0f, size.height - cornerLength)
+                        },
+                        color = currentColor,
+                        style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+                    )
+                }
+
+                // Animowany laser przemieszczający się od góry do dołu
+                if (scannedBarcode == null) {
+                    val laserHeight = 2.dp
+                    val currentLaserY = (260.dp - laserHeight) * laserProgress
+
+                    // Poświata lasera
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(26.dp)
+                            .offset(y = currentLaserY - 13.dp)
+                            .background(
+                                brush = Brush.verticalGradient(
+                                    colors = listOf(
+                                        Color.Transparent,
+                                        laserColor.copy(alpha = 0.28f),
+                                        Color.Transparent
+                                    )
+                                )
+                            )
+                    )
+
+                    // Linia lasera skanera
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(laserHeight)
+                            .offset(y = currentLaserY)
+                            .background(
+                                brush = Brush.horizontalGradient(
+                                    colors = listOf(
+                                        Color.Transparent,
+                                        laserColor.copy(alpha = 0.85f),
+                                        laserColor,
+                                        laserColor.copy(alpha = 0.85f),
+                                        Color.Transparent
+                                    )
+                                )
+                            )
+                    )
+                }
+            }
 
             if (scannedBarcode == null) {
                 Text(
