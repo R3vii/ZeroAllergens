@@ -7,6 +7,8 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.OptIn
+import androidx.camera.core.Camera
+import androidx.camera.core.CameraControl
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ExperimentalGetImage
 import androidx.camera.core.ImageAnalysis
@@ -41,10 +43,14 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.FlashOff
+import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -56,6 +62,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -94,6 +101,20 @@ fun CameraScreen(
     }
 
     var scannedBarcode by remember { mutableStateOf<String?>(null) }
+    var isFlashOn by rememberSaveable { mutableStateOf(false) }
+    var cameraControl by remember { mutableStateOf<CameraControl?>(null) }
+
+    // Zabezpieczenie i wyczyszczenie: wyłączenie latarki po wyjściu ze skanera
+    DisposableEffect(Unit) {
+        onDispose {
+            try {
+                cameraControl?.enableTorch(false)
+            } catch (e: Exception) {
+                Log.e("CameraScreen", "Błąd wyłączania latarki przy wyjściu", e)
+            }
+            isFlashOn = false
+        }
+    }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -122,9 +143,13 @@ fun CameraScreen(
 
             CameraPreview(
                 isScanningActive = isScanningActive,
+                isFlashOn = isFlashOn,
                 onBarcodeDetected = { barcode ->
                     scannedBarcode = barcode
                     onBarcodeScanned(barcode)
+                },
+                onCameraReady = { camera ->
+                    cameraControl = camera.cameraControl
                 },
                 modifier = Modifier.fillMaxSize()
             )
@@ -315,6 +340,33 @@ fun CameraScreen(
                 )
             }
 
+            // Przycisk kontroli latarki (Flashlight/Torch) w prawym górnym rogu
+            FilledIconButton(
+                onClick = {
+                    isFlashOn = !isFlashOn
+                    try {
+                        cameraControl?.enableTorch(isFlashOn)
+                    } catch (e: Exception) {
+                        Log.e("CameraScreen", "Błąd przełączania latarki", e)
+                    }
+                },
+                colors = IconButtonDefaults.filledIconButtonColors(
+                    containerColor = if (isFlashOn) Color(0xFFFFD54F) else Color.Black.copy(alpha = 0.5f),
+                    contentColor = if (isFlashOn) Color(0xFF212121) else Color.White
+                ),
+                modifier = Modifier
+                    .statusBarsPadding()
+                    .padding(16.dp)
+                    .align(Alignment.TopEnd)
+                    .bounceClick()
+            ) {
+                Icon(
+                    imageVector = if (isFlashOn) Icons.Default.FlashOn else Icons.Default.FlashOff,
+                    contentDescription = if (isFlashOn) "Wyłącz latarkę" else "Włącz latarkę",
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+
             // Karta z wynikiem skanowania u dołu ekranu
             AnimatedVisibility(
                 visible = scannedBarcode != null,
@@ -432,7 +484,9 @@ fun CameraScreen(
 @Composable
 fun CameraPreview(
     isScanningActive: Boolean,
+    isFlashOn: Boolean = false,
     onBarcodeDetected: (String) -> Unit,
+    onCameraReady: (Camera) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -441,6 +495,9 @@ fun CameraPreview(
 
     val currentScanningActive by rememberUpdatedState(isScanningActive)
     val currentOnBarcodeDetected by rememberUpdatedState(onBarcodeDetected)
+    val currentOnCameraReady by rememberUpdatedState(onCameraReady)
+
+    var cameraInstance by remember { mutableStateOf<Camera?>(null) }
 
     val barcodeScanner = remember {
         val options = BarcodeScannerOptions.Builder()
@@ -449,9 +506,27 @@ fun CameraPreview(
         BarcodeScanning.getClient(options)
     }
 
+    // Reaktywna synchronizacja stanu latarki z CameraX
+    LaunchedEffect(isFlashOn, cameraInstance) {
+        cameraInstance?.let { cam ->
+            try {
+                if (cam.cameraInfo.hasFlashUnit()) {
+                    cam.cameraControl.enableTorch(isFlashOn)
+                }
+            } catch (e: Exception) {
+                Log.e("CameraPreview", "Błąd przełączania latarki", e)
+            }
+        }
+    }
+
     DisposableEffect(Unit) {
         onDispose {
             try {
+                cameraInstance?.let { cam ->
+                    if (cam.cameraInfo.hasFlashUnit()) {
+                        cam.cameraControl.enableTorch(false)
+                    }
+                }
                 cameraProviderFuture.get().unbindAll()
                 barcodeScanner.close()
             } catch (e: Exception) {
@@ -511,12 +586,18 @@ fun CameraPreview(
                     val cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA
 
                     cameraProvider.unbindAll()
-                    cameraProvider.bindToLifecycle(
+                    val camera = cameraProvider.bindToLifecycle(
                         lifecycleOwner,
                         cameraSelector,
                         preview,
                         imageAnalysis
                     )
+                    cameraInstance = camera
+                    currentOnCameraReady(camera)
+
+                    if (camera.cameraInfo.hasFlashUnit()) {
+                        camera.cameraControl.enableTorch(isFlashOn)
+                    }
                 } catch (e: Exception) {
                     Log.e("CameraPreview", "Błąd powiązania kamery", e)
                 }
