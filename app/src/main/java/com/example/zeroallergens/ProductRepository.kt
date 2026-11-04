@@ -1,16 +1,28 @@
 package com.example.zeroallergens
 
+import android.content.Context
 import android.util.Log
 import com.example.zeroallergens.db.CachedProductEntity
 import com.example.zeroallergens.db.ProductDao
 import com.example.zeroallergens.db.toCachedEntity
 import com.example.zeroallergens.db.toProduct
 
-data class ProductResult(
-    val product: Product?,
-    val source: String? = null,
-    val errorMessage: String? = null
-)
+/**
+ * Wewnętrzny wynik repozytorium — bogatsza semantyka niż prosty Product?.
+ */
+sealed interface FetchResult {
+    /** Produkt znaleziony (z cache lub sieci). */
+    data class Found(val product: Product, val source: String) : FetchResult
+
+    /** Produkt nie istnieje w żadnej bazie, urządzenie jest ONLINE. */
+    data class NotFound(val barcode: String) : FetchResult
+
+    /** Urządzenie OFFLINE i brak produktu w cache (lub cache pusty). */
+    data class Offline(val barcode: String) : FetchResult
+
+    /** Nieoczekiwany błąd — sieć niedostępna lub wyjątek. */
+    data class NetworkError(val message: String) : FetchResult
+}
 
 /**
  * Repozytorium produktów z logiką Offline-First + odświeżaniem cache (TTL).
@@ -24,9 +36,12 @@ data class ProductResult(
  *       - Jeśli internet dostępny → pobieramy z sieci, aktualizujemy cache, zwracamy świeże dane
  *       - Jeśli offline → zwracamy przestarzały cache z adnotacją "dane mogą być nieaktualne"
  * 3. Brak w cache + internet → Firebase → Open Food Facts → zapisz do cache
- * 4. Brak w cache + offline → czytelny komunikat błędu po polsku
+ * 4. Brak w cache + offline → FetchResult.Offline
  */
-class ProductRepository(private val productDao: ProductDao) {
+class ProductRepository(
+    private val productDao: ProductDao,
+    private val context: Context
+) {
 
     companion object {
         /**
@@ -34,17 +49,17 @@ class ProductRepository(private val productDao: ProductDao) {
          * Po tym czasie produkt jest ponownie pobierany z sieci (jeśli dostępna),
          * aby odebrać ewentualne zmiany danych (edycja przez admina, nowe informacje).
          */
-        private const val CACHE_TTL_MS = 24 * 60 * 60 * 1000L // 24h
+        const val CACHE_TTL_MS = 24 * 60 * 60 * 1000L // 24h
 
         private const val TAG = "ProductRepository"
     }
 
-    suspend fun getProduct(barcode: String): ProductResult {
+    suspend fun getProduct(barcode: String): FetchResult {
 
         // 1. Zgłoszenia użytkownika (oczekujące na moderację) — zawsze aktualne
         val localSubmission = UserSubmissionsCache.getSubmission(barcode)
         if (localSubmission != null) {
-            return ProductResult(
+            return FetchResult.Found(
                 product = localSubmission,
                 source = "Twoje zgłoszenie (Oczekujące)"
             )
@@ -62,47 +77,67 @@ class ProductRepository(private val productDao: ProductDao) {
 
         // 2a. Cache świeży → zwróć natychmiast, bez zapytania sieciowego
         if (isCacheFresh) {
-            return ProductResult(
+            return FetchResult.Found(
                 product = cached!!.toProduct(),
                 source = "Lokalny cache"
             )
         }
 
-        // 2b / 3. Cache przeterminowany lub brak → spróbuj pobrać z sieci
-        return try {
-            val freshResult = fetchFromNetwork(barcode)
+        // 2b / 3. Cache przeterminowany lub brak → najpierw sprawdź dostępność sieci
+        val isOnline = context.isNetworkAvailable()
 
-            if (freshResult != null) {
-                // Zapisz/zaktualizuj cache świeżymi danymi z sieci
-                saveToCache(barcode, freshResult.product!!)
-                freshResult
+        if (!isOnline) {
+            // Urządzenie offline
+            return if (cached != null) {
+                // Mamy przestarzały cache — użyj go z adnotacją
+                Log.d(TAG, "Offline, używam przestarzałego cache (${formatAge(cacheAge)}): $barcode")
+                FetchResult.Found(
+                    product = cached.toProduct(),
+                    source = "Lokalny cache (offline · dane sprzed ${formatAge(cacheAge)})"
+                )
+            } else {
+                // Brak cache i brak sieci — nie można pobrać produktu
+                Log.w(TAG, "Offline i brak cache dla: $barcode")
+                FetchResult.Offline(barcode)
+            }
+        }
+
+        // Online → pobierz z sieci
+        return try {
+            val networkResult = fetchFromNetwork(barcode)
+
+            if (networkResult != null) {
+                // Produkt znaleziony w sieci → zaktualizuj cache i zwróć
+                saveToCache(barcode, networkResult.product)
+                networkResult
             } else if (isCacheStale) {
-                // Sieć nie zwróciła produktu, ale mamy przestarzały cache — użyj go
+                // Sieć nie zna produktu, ale mamy przestarzały cache — użyj go
                 Log.d(TAG, "Brak w sieci, używam przestarzałego cache: $barcode")
-                ProductResult(
+                FetchResult.Found(
                     product = cached!!.toProduct(),
                     source = "Lokalny cache (dane sprzed ${formatAge(cacheAge)})"
                 )
             } else {
-                ProductResult(product = null, source = null)
+                // Online, ale produkt nie istnieje w żadnej bazie
+                Log.d(TAG, "Produkt nie znaleziony online: $barcode")
+                FetchResult.NotFound(barcode)
             }
 
         } catch (e: java.net.UnknownHostException) {
-            handleOffline(barcode, cached, cacheAge)
+            handleNetworkException(barcode, cached, cacheAge, e)
         } catch (e: java.net.SocketTimeoutException) {
-            handleOffline(barcode, cached, cacheAge)
+            handleNetworkException(barcode, cached, cacheAge, e)
         } catch (e: retrofit2.HttpException) {
-            handleOffline(barcode, cached, cacheAge)
+            handleNetworkException(barcode, cached, cacheAge, e)
         } catch (e: Exception) {
             Log.e(TAG, "Nieznany błąd pobierania: $barcode", e)
-            // Fallback do cache jeśli dostępny
             if (isCacheStale) {
-                ProductResult(
+                FetchResult.Found(
                     product = cached!!.toProduct(),
                     source = "Lokalny cache (dane sprzed ${formatAge(cacheAge)})"
                 )
             } else {
-                ProductResult(product = null, source = null)
+                FetchResult.NetworkError("Wystąpił błąd podczas pobierania danych produktu.")
             }
         }
     }
@@ -111,48 +146,44 @@ class ProductRepository(private val productDao: ProductDao) {
      * Pobiera produkt z Firebase (priorytet) lub Open Food Facts (fallback).
      * Zwraca null jeśli produkt nie istnieje w żadnym źródle sieciowym.
      */
-    private suspend fun fetchFromNetwork(barcode: String): ProductResult? {
-        // 3. Firebase — produkty zweryfikowane przez administratora
+    private suspend fun fetchFromNetwork(barcode: String): FetchResult.Found? {
+        // Firebase — produkty zweryfikowane przez administratora
         val firebaseProduct = FirebaseRepository.getProduct(barcode)
         if (firebaseProduct != null) {
             Log.d(TAG, "Pobrano z Firebase: $barcode")
-            return ProductResult(product = firebaseProduct, source = "Firebase")
+            return FetchResult.Found(product = firebaseProduct, source = "Firebase")
         }
 
-        // 4. Open Food Facts API — publiczna baza produktów
+        // Open Food Facts API — publiczna baza produktów
         val response = RetrofitInstance.api.getProduct(barcode)
         if (response.status == 1 && response.product != null) {
             val resolvedProduct = resolveImageUrl(response.product)
             Log.d(TAG, "Pobrano z Open Food Facts: $barcode")
-            return ProductResult(product = resolvedProduct, source = "Open Food Facts")
+            return FetchResult.Found(product = resolvedProduct, source = "Open Food Facts")
         }
 
         return null
     }
 
     /**
-     * Obsługuje scenariusz offline:
-     * - Jeśli jest cache (świeży lub przestarzały) → użyj go z odpowiednią adnotacją
-     * - Jeśli brak cache → zwróć czytelny komunikat błędu
+     * Obsługuje wyjątki sieciowe:
+     * - Jeśli jest cache (przestarzały) → użyj go
+     * - Jeśli brak cache → FetchResult.Offline
      */
-    private fun handleOffline(
+    private fun handleNetworkException(
         barcode: String,
         cached: CachedProductEntity?,
-        cacheAge: Long
-    ): ProductResult {
+        cacheAge: Long,
+        e: Exception
+    ): FetchResult {
+        Log.w(TAG, "Błąd sieciowy dla $barcode: ${e.javaClass.simpleName}")
         return if (cached != null) {
-            Log.d(TAG, "Offline, używam cache (wiek: ${formatAge(cacheAge)}): $barcode")
-            ProductResult(
+            FetchResult.Found(
                 product = cached.toProduct(),
                 source = "Lokalny cache (offline · dane sprzed ${formatAge(cacheAge)})"
             )
         } else {
-            Log.w(TAG, "Offline i brak cache dla: $barcode")
-            ProductResult(
-                product = null,
-                source = "offline",
-                errorMessage = "Brak połączenia z siecią. Zeskanuj ten produkt ponownie po połączeniu z internetem."
-            )
+            FetchResult.Offline(barcode)
         }
     }
 

@@ -28,9 +28,12 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         UserSubmissionsCache.init(applicationContext)
 
-        // Inicjalizacja Room Database i repozytorium z cache
+        // Inicjalizacja Room Database i repozytorium z cache + sprawdzaniem sieci
         val database = AppDatabase.getInstance(applicationContext)
-        val productRepository = ProductRepository(database.productDao())
+        val productRepository = ProductRepository(
+            productDao = database.productDao(),
+            context = applicationContext
+        )
 
         setContent {
             val themeViewModel = remember { ThemeViewModel(application) }
@@ -47,27 +50,30 @@ class MainActivity : ComponentActivity() {
                     productUiState = ProductUiState.Loading
 
                     lifecycleScope.launch {
-                        try {
-                            val result = productRepository.getProduct(barcode)
-                            when {
-                                result.product != null -> {
-                                    productUiState = ProductUiState.Success(
+                        productUiState = try {
+                            when (val result = productRepository.getProduct(barcode)) {
+                                is FetchResult.Found -> {
+                                    // Zapisz do historii skanowania (tylko dla zalogowanych)
+                                    authViewModel.saveToHistory(barcode, result.product)
+                                    ProductUiState.Success(
                                         product = result.product,
                                         source = result.source
                                     )
-                                    // Zapisz do historii skanowania (tylko dla zalogowanych)
-                                    authViewModel.saveToHistory(barcode, result.product)
                                 }
-                                result.errorMessage != null -> {
-                                    // Tryb offline — czytelny komunikat po polsku
-                                    productUiState = ProductUiState.Error(result.errorMessage)
+                                is FetchResult.NotFound -> {
+                                    // Online, ale produktu brak w żadnej bazie → pozwól zgłosić
+                                    ProductUiState.ProductNotFound(barcode)
                                 }
-                                else -> {
-                                    productUiState = ProductUiState.Error("Brak produktu w bazie Open Food Facts")
+                                is FetchResult.Offline -> {
+                                    // Offline i brak cache → zablokuj zgłaszanie
+                                    ProductUiState.OfflineNotFound(barcode)
+                                }
+                                is FetchResult.NetworkError -> {
+                                    ProductUiState.Error(result.message)
                                 }
                             }
                         } catch (e: Exception) {
-                            productUiState = ProductUiState.Error("Brak produktu w bazie Open Food Facts")
+                            ProductUiState.Error("Wystąpił nieoczekiwany błąd. Spróbuj ponownie.")
                         }
                     }
                 }

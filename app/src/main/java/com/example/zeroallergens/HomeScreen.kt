@@ -44,6 +44,7 @@ import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
 import coil.compose.AsyncImage
@@ -297,7 +298,7 @@ fun HomeScreen(
                 }
             )
 
-            // Stan błędu z animacją
+            // ── Stan: Błąd ogólny ──────────────────────────────────────────────────
             AnimatedVisibility(
                 visible = productUiState is ProductUiState.Error,
                 enter = fadeIn(animationSpec = tween(400)) + expandVertically(animationSpec = tween(400)),
@@ -349,42 +350,53 @@ fun HomeScreen(
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                                 )
-                                Spacer(modifier = Modifier.height(16.dp))
-                                OutlinedButton(
-                                    onClick = {
-                                        if (currentUser == null) {
-                                            scope.launch {
-                                                snackbarHostState.showSnackbar(
-                                                    message = "Zaloguj się przez Google, aby zgłosić nowy produkt."
-                                                )
-                                            }
-                                            showProfileSheet = true
-                                        } else {
-                                            showAddProductSheet = true
-                                        }
-                                    },
-                                    colors = ButtonDefaults.outlinedButtonColors(
-                                        contentColor = Color(0xFF1E6F5C)
-                                    ),
-                                    border = BorderStroke(1.5.dp, Color(0xFF1E6F5C)),
-                                    shape = RoundedCornerShape(12.dp),
-                                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Add,
-                                        contentDescription = "+ Dodaj ten produkt",
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = "+ Dodaj ten produkt",
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 15.sp
-                                    )
-                                }
                             }
                         }
                     }
+                }
+            }
+
+            // ── Stan: Produkt nie znaleziony (ONLINE) — przycisk zgłaszania aktywny ──
+            AnimatedVisibility(
+                visible = productUiState is ProductUiState.ProductNotFound,
+                enter = fadeIn(animationSpec = tween(400)) + expandVertically(animationSpec = tween(400)),
+                exit = fadeOut(animationSpec = tween(200)) + shrinkVertically(animationSpec = tween(200))
+            ) {
+                if (productUiState is ProductUiState.ProductNotFound) {
+                    ProductNotFoundCard(
+                        barcode = productUiState.barcode,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 24.dp),
+                        onAddProductClick = {
+                            if (currentUser == null) {
+                                scope.launch {
+                                    snackbarHostState.showSnackbar(
+                                        message = "Zaloguj się przez Google, aby zgłosić nowy produkt."
+                                    )
+                                }
+                                showProfileSheet = true
+                            } else {
+                                showAddProductSheet = true
+                            }
+                        }
+                    )
+                }
+            }
+
+            // ── Stan: Produkt nie znaleziony (OFFLINE) — BRAK przycisku zgłaszania ──
+            AnimatedVisibility(
+                visible = productUiState is ProductUiState.OfflineNotFound,
+                enter = fadeIn(animationSpec = tween(400)) + expandVertically(animationSpec = tween(400)),
+                exit = fadeOut(animationSpec = tween(200)) + shrinkVertically(animationSpec = tween(200))
+            ) {
+                if (productUiState is ProductUiState.OfflineNotFound) {
+                    OfflineWarningCard(
+                        barcode = productUiState.barcode,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 24.dp)
+                    )
                 }
             }
 
@@ -839,6 +851,138 @@ private fun IngredientDetailSheet(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 lineHeight = 22.sp
+            )
+        }
+    }
+}
+
+@Composable
+fun ProductNotFoundCard(
+    barcode: String,
+    onAddProductClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    ElevatedCard(
+        modifier = modifier,
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.elevatedCardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 4.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = Color(0xFFFFEBEE),
+                modifier = Modifier.size(52.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Default.Warning,
+                        contentDescription = null,
+                        tint = Color(0xFFC62828),
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = "Nie znaleziono produktu w bazie",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = "Kod: $barcode",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            OutlinedButton(
+                onClick = onAddProductClick,
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = Color(0xFF1E6F5C)
+                ),
+                border = BorderStroke(1.5.dp, Color(0xFF1E6F5C)),
+                shape = RoundedCornerShape(12.dp),
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "+ Dodaj ten produkt",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun OfflineWarningCard(
+    barcode: String,
+    modifier: Modifier = Modifier
+) {
+    ElevatedCard(
+        modifier = modifier,
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.elevatedCardColors(
+            containerColor = Color(0xFFFFFDE7)
+        ),
+        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 4.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = Color(0xFFF9A825).copy(alpha = 0.18f),
+                modifier = Modifier.size(56.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Default.WifiOff,
+                        contentDescription = null,
+                        tint = Color(0xFFF57F17),
+                        modifier = Modifier.size(30.dp)
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(14.dp))
+            Text(
+                text = "Brak połączenia z siecią",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF5D4037),
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "Tego produktu nie ma w pamięci telefonu. Połącz się z internetem, aby sprawdzić skład lub wysłać zgłoszenie.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color(0xFF795548),
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = "Kod: $barcode",
+                style = MaterialTheme.typography.labelMedium,
+                color = Color(0xFF795548).copy(alpha = 0.7f)
             )
         }
     }
