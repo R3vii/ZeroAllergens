@@ -43,17 +43,24 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FlashOff
 import androidx.compose.material.icons.filled.FlashOn
+import androidx.compose.material.icons.filled.Keyboard
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material3.ElevatedButton
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -103,6 +110,8 @@ fun CameraScreen(
     var scannedBarcode by remember { mutableStateOf<String?>(null) }
     var isFlashOn by rememberSaveable { mutableStateOf(false) }
     var cameraControl by remember { mutableStateOf<CameraControl?>(null) }
+    var showManualInputDialog by rememberSaveable { mutableStateOf(false) }
+    var manualBarcodeText by rememberSaveable { mutableStateOf("") }
 
     // Zabezpieczenie i wyczyszczenie: wyłączenie latarki po wyjściu ze skanera
     DisposableEffect(Unit) {
@@ -157,15 +166,13 @@ fun CameraScreen(
             // Dynamiczny kolor ramki skanera: zielony po zeskanowaniu, biały podczas szukania
             val frameColor = if (scannedBarcode != null) {
                 Color(0xFF4CAF50)
-            } else {
-                Color.White
+            } else {                Color.White
             }
 
             // Kolor lasera skanera: czerwony podczas szukania, zielony po wykryciu
             val laserColor = if (scannedBarcode != null) {
                 Color(0xFF4CAF50)
-            } else {
-                Color(0xFFE53935)
+            } else {                Color(0xFFE53935)
             }
 
             // Animowany Laser Skanera oraz pulsujące narożniki
@@ -321,6 +328,30 @@ fun CameraScreen(
                 )
             }
 
+            // Przycisk ręcznego wpisywania kodu EAN
+            if (scannedBarcode == null) {
+                ElevatedButton(
+                    onClick = { showManualInputDialog = true },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.elevatedButtonColors(
+                        containerColor = Color.Black.copy(alpha = 0.65f),
+                        contentColor = Color.White
+                    ),
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 32.dp)
+                        .bounceClick()
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Keyboard,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(text = "Wpisz kod ręcznie", fontWeight = FontWeight.SemiBold)
+                }
+            }
+
             // Przycisk zamknięcia aparatu w lewym górnym rogu
             FilledIconButton(
                 onClick = onClose,
@@ -448,8 +479,55 @@ fun CameraScreen(
                     }
                 }
             }
-        } else {
-            // Ekran braku uprawnień
+        // Dialog ręcznego wpisywania kodu EAN
+        if (showManualInputDialog) {
+            val isInputValid = manualBarcodeText.isNotBlank() && manualBarcodeText.all { it.isDigit() }
+            AlertDialog(
+                onDismissRequest = {
+                    showManualInputDialog = false
+                    manualBarcodeText = ""
+                },
+                title = {
+                    Text(
+                        text = "Wpisz kod kreskowy",
+                        fontWeight = FontWeight.Bold
+                    )
+                },
+                text = {
+                    OutlinedTextField(
+                        value = manualBarcodeText,
+                        onValueChange = { manualBarcodeText = it },
+                        label = { Text("Kod EAN (np. 5901234567890)") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            onBarcodeScanned(manualBarcodeText.trim())
+                            manualBarcodeText = ""
+                            showManualInputDialog = false
+                        },
+                        enabled = isInputValid
+                    ) {
+                        Text("Zatwierdź")
+                    }
+                },
+                dismissButton = {
+                    OutlinedButton(
+                        onClick = {
+                            showManualInputDialog = false
+                            manualBarcodeText = ""
+                        }
+                    ) {
+                        Text("Anuluj")
+                    }
+                }
+            )
+        }
+        } else {            // Ekran braku uprawnień
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -578,8 +656,7 @@ fun CameraPreview(
                                 .addOnCompleteListener {
                                     imageProxy.close()
                                 }
-                        } else {
-                            imageProxy.close()
+                        } else {                            imageProxy.close()
                         }
                     }
 
