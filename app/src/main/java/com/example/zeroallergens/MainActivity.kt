@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
+import com.example.zeroallergens.db.AppDatabase
 import com.example.zeroallergens.ui.theme.ZeroAllergensTheme
 import kotlinx.coroutines.launch
 
@@ -26,6 +27,11 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         UserSubmissionsCache.init(applicationContext)
+
+        // Inicjalizacja Room Database i repozytorium z cache
+        val database = AppDatabase.getInstance(applicationContext)
+        val productRepository = ProductRepository(database.productDao())
+
         setContent {
             val themeViewModel = remember { ThemeViewModel(application) }
             val isDarkTheme by themeViewModel.isDarkTheme.collectAsState()
@@ -42,16 +48,23 @@ class MainActivity : ComponentActivity() {
 
                     lifecycleScope.launch {
                         try {
-                            val result = ProductRepository.getProduct(barcode)
-                            if (result.product != null) {
-                                productUiState = ProductUiState.Success(
-                                    product = result.product,
-                                    source = result.source
-                                )
-                                // Zapisz do historii skanowania (tylko dla zalogowanych)
-                                authViewModel.saveToHistory(barcode, result.product)
-                            } else {
-                                productUiState = ProductUiState.Error("Brak produktu w bazie Open Food Facts")
+                            val result = productRepository.getProduct(barcode)
+                            when {
+                                result.product != null -> {
+                                    productUiState = ProductUiState.Success(
+                                        product = result.product,
+                                        source = result.source
+                                    )
+                                    // Zapisz do historii skanowania (tylko dla zalogowanych)
+                                    authViewModel.saveToHistory(barcode, result.product)
+                                }
+                                result.errorMessage != null -> {
+                                    // Tryb offline — czytelny komunikat po polsku
+                                    productUiState = ProductUiState.Error(result.errorMessage)
+                                }
+                                else -> {
+                                    productUiState = ProductUiState.Error("Brak produktu w bazie Open Food Facts")
+                                }
                             }
                         } catch (e: Exception) {
                             productUiState = ProductUiState.Error("Brak produktu w bazie Open Food Facts")
