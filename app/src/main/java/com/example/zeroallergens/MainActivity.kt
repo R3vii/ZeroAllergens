@@ -1,6 +1,5 @@
 package com.example.zeroallergens
 
-import android.graphics.Bitmap
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -20,7 +19,8 @@ import kotlinx.coroutines.launch
 enum class AppScreen {
     SPLASH,
     HOME,
-    CAMERA
+    CAMERA,
+    ALLERGEN_PREFERENCES
 }
 
 class MainActivity : ComponentActivity() {
@@ -146,6 +146,9 @@ class MainActivity : ComponentActivity() {
                             homeViewModel = homeViewModel,
                             authViewModel = authViewModel,
                             themeViewModel = themeViewModel,
+                            onNavigateToAllergenPreferences = {
+                                currentScreen = AppScreen.ALLERGEN_PREFERENCES
+                            },
                             modifier = Modifier.fillMaxSize()
                         )
                     }
@@ -157,14 +160,13 @@ class MainActivity : ComponentActivity() {
                             onBarcodeScanned = { barcode ->
                                 currentScreen = AppScreen.HOME
                                 loadProduct(barcode)
-                            },
-                            onPhotoCaptured = { bitmap ->
+                            }
+                        )
+                    }
+                    AppScreen.ALLERGEN_PREFERENCES -> {
+                        AllergenPreferencesScreen(
+                            onBack = {
                                 currentScreen = AppScreen.HOME
-                                homeViewModel.analyzeProductPhoto(bitmap)
-                            },
-                            onPhotoCaptureError = { errorMsg ->
-                                currentScreen = AppScreen.HOME
-                                homeViewModel.setPhotoError(errorMsg)
                             }
                         )
                     }

@@ -39,6 +39,7 @@ fun MainScreen(
     homeViewModel: HomeViewModel? = null,
     authViewModel: AuthViewModel,
     themeViewModel: ThemeViewModel,
+    onNavigateToAllergenPreferences: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var selectedTab by remember { mutableStateOf(MainNavigationTab.SCANNER) }
@@ -118,6 +119,7 @@ fun MainScreen(
                 MainNavigationTab.SETTINGS -> {
                     SettingsScreen(
                         themeViewModel = themeViewModel,
+                        onNavigateToAllergenPreferences = onNavigateToAllergenPreferences,
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(bottom = innerPadding.calculateBottomPadding())

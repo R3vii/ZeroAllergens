@@ -1,5 +1,6 @@
 package com.example.zeroallergens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,18 +11,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.HealthAndSafety
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ElevatedCard
@@ -32,35 +33,35 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     themeViewModel: ThemeViewModel,
+    onNavigateToAllergenPreferences: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val isDarkTheme by themeViewModel.isDarkTheme.collectAsState()
     val selectedAllergens by AllergenPreferences.selectedAllergens.collectAsState()
-    val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
     val scrollState = rememberScrollState()
+
+    // Podtytuł: lista aktywnych nazw alergenów
+    val activeAllergensSummary = if (selectedAllergens.isEmpty()) {
+        "Brak wybranych alergenów"
+    } else {
+        "Aktywne: " + selectedAllergens.joinToString(", ") { it.displayName }
+    }
 
     Scaffold(
         topBar = {
@@ -77,9 +78,6 @@ fun SettingsScreen(
                 )
             )
         },
-        snackbarHost = {
-            SnackbarHost(hostState = snackbarHostState)
-        },
         containerColor = MaterialTheme.colorScheme.background,
         modifier = modifier
     ) { innerPadding ->
@@ -92,7 +90,7 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             // ==========================================
-            // SEKCJA PREFERENCJE ALERGENÓW
+            // SEKCJA PREFERENCJE ALERGENÓW — klikalna karta
             // ==========================================
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
@@ -103,80 +101,55 @@ fun SettingsScreen(
                     modifier = Modifier.padding(start = 4.dp)
                 )
 
-                Text(
-                    text = "Wybierz składniki, których chcesz unikać podczas skanowania produktów:",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 4.dp, bottom = 2.dp)
-                )
-
                 ElevatedCard(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onNavigateToAllergenPreferences() }
+                        .bounceClick(minScale = 0.98f),
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.elevatedCardColors(
                         containerColor = MaterialTheme.colorScheme.surface
                     ),
                     elevation = CardDefaults.elevatedCardElevation(defaultElevation = 2.dp)
                 ) {
-                    AllergenType.entries.forEachIndexed { index, allergen ->
-                        val isChecked = selectedAllergens.contains(allergen)
-
-                        ListItem(
-                            headlineContent = {
-                                Text(
-                                    text = allergen.displayName,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            },
-                            supportingContent = {
-                                Text(
-                                    text = allergen.exampleIngredients,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            },
-                            leadingContent = {
-                                Surface(
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
-                                    modifier = Modifier.size(38.dp)
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Text(
-                                            text = allergen.emoji,
-                                            style = MaterialTheme.typography.titleMedium
-                                        )
-                                    }
-                                }
-                            },
-                            trailingContent = {
-                                Switch(
-                                    checked = isChecked,
-                                    onCheckedChange = {
-                                        val success = AllergenPreferences.toggleAllergen(allergen)
-                                        if (!success) {
-                                            scope.launch {
-                                                snackbarHostState.showSnackbar(
-                                                    message = "Musisz mieć wybrany co najmniej jeden alergen",
-                                                    withDismissAction = true
-                                                )
-                                            }
-                                        }
-                                    }
-                                )
-                            },
-                            colors = ListItemDefaults.colors(
-                                containerColor = Color.Transparent
+                    ListItem(
+                        headlineContent = {
+                            Text(
+                                text = "Moje alergeny",
+                                fontWeight = FontWeight.SemiBold
                             )
+                        },
+                        supportingContent = {
+                            Text(
+                                text = activeAllergensSummary,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        },
+                        leadingContent = {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.size(38.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.HealthAndSafety,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(28.dp)
+                                )
+                            }
+                        },
+                        trailingContent = {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                contentDescription = "Otwórz preferencje alergenów",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        },
+                        colors = ListItemDefaults.colors(
+                            containerColor = Color.Transparent
                         )
-
-                        if (index < AllergenType.entries.size - 1) {
-                            HorizontalDivider(
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                                modifier = Modifier.padding(horizontal = 16.dp)
-                            )
-                        }
-                    }
+                    )
                 }
             }
 
@@ -208,9 +181,7 @@ fun SettingsScreen(
                             )
                         },
                         supportingContent = {
-                            Text(
-                                text = if (isDarkTheme) "Włączony" else "Wyłączony"
-                            )
+                            Text(text = if (isDarkTheme) "Włączony" else "Wyłączony")
                         },
                         leadingContent = {
                             Icon(

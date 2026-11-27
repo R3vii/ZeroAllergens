@@ -1,10 +1,8 @@
 package com.example.zeroallergens
 
 import android.Manifest
-import android.graphics.Bitmap
 import android.content.pm.PackageManager
 import android.util.Log
-import android.graphics.Matrix
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -14,9 +12,6 @@ import androidx.camera.core.CameraControl
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ExperimentalGetImage
 import androidx.camera.core.ImageAnalysis
-import androidx.camera.core.ImageCapture
-import androidx.camera.core.ImageCaptureException
-import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
@@ -30,15 +25,12 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -53,33 +45,21 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.FlashOff
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.Keyboard
-import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-<<<<<<< HEAD
-import androidx.compose.material3.CircularProgressIndicator
-=======
 import androidx.compose.material3.ElevatedButton
->>>>>>> ebf129a (USUWANIE: Usunięcie funkcji znalezienia produktu po zdjęciu (przyczyna: Optymalizacja projektu))
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-<<<<<<< HEAD
-import androidx.compose.material3.Surface
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.input.KeyboardType
-=======
->>>>>>> ebf129a (USUWANIE: Usunięcie funkcji znalezienia produktu po zdjęciu (przyczyna: Optymalizacja projektu))
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -91,7 +71,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -113,17 +92,10 @@ import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
 
-enum class ScanMode {
-    BARCODE,
-    PRODUCT
-}
-
 @Composable
 fun CameraScreen(
     onClose: () -> Unit,
     onBarcodeScanned: (String) -> Unit = {},
-    onPhotoCaptured: (Bitmap) -> Unit = {},
-    onPhotoCaptureError: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -136,72 +108,11 @@ fun CameraScreen(
         )
     }
 
-    var scanMode by rememberSaveable { mutableStateOf(ScanMode.BARCODE) }
     var scannedBarcode by remember { mutableStateOf<String?>(null) }
     var isFlashOn by rememberSaveable { mutableStateOf(false) }
     var cameraControl by remember { mutableStateOf<CameraControl?>(null) }
-    val imageCapture = remember {
-        ImageCapture.Builder()
-            .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
-            .build()
-    }
     var showManualInputDialog by rememberSaveable { mutableStateOf(false) }
     var manualBarcodeText by rememberSaveable { mutableStateOf("") }
-    var isFrontProcessing by remember { mutableStateOf(false) }
-    var frontErrorMessage by remember { mutableStateOf<String?>(null) }
-
-    fun takePhotoOfProductFront() {
-        if (isFrontProcessing) return
-        isFrontProcessing = true
-        frontErrorMessage = null
-
-        val executor = ContextCompat.getMainExecutor(context)
-        imageCapture.takePicture(
-            executor,
-            object : ImageCapture.OnImageCapturedCallback() {
-                override fun onCaptureSuccess(image: ImageProxy) {
-                    try {
-                        val rotationDegrees = image.imageInfo.rotationDegrees
-                        val originalBitmap = image.toBitmap()
-                        val rotatedBitmap = if (rotationDegrees != 0) {
-                            val matrix = Matrix().apply { postRotate(rotationDegrees.toFloat()) }
-                            android.graphics.Bitmap.createBitmap(
-                                originalBitmap,
-                                0,
-                                0,
-                                originalBitmap.width,
-                                originalBitmap.height,
-                                matrix,
-                                true
-                            )
-                        } else {
-                            originalBitmap
-                        }
-                        image.close()
-
-                        Log.d("PhotoSearch", "Zrobiono zdjęcie przodu: ${rotatedBitmap.width}x${rotatedBitmap.height}")
-                        isFrontProcessing = false
-                        onPhotoCaptured(rotatedBitmap)
-                    } catch (e: Exception) {
-                        Log.e("PhotoSearch", "Błąd przetwarzania klatki zdjęcia", e)
-                        image.close()
-                        isFrontProcessing = false
-                        val errorMsg = "Błąd przetwarzania zdjęcia: ${e.localizedMessage ?: "nieznany błąd"}"
-                        frontErrorMessage = errorMsg
-                        onPhotoCaptureError(errorMsg)
-                    }
-                }
-
-                override fun onError(exception: ImageCaptureException) {
-                    Log.e("PhotoSearch", "Błąd przechwytywania zdjęcia aparatem", exception)
-                    isFrontProcessing = false
-                    val errorMsg = "Błąd przechwytywania zdjęcia: ${exception.localizedMessage ?: "aparat nie odpowiada"}"
-                    frontErrorMessage = errorMsg
-                    onPhotoCaptureError(errorMsg)
-                }
-            }
-        )
-    }
 
     // Wyłączenie latarki po wyjściu ze skanera
     DisposableEffect(Unit) {
@@ -238,12 +149,11 @@ fun CameraScreen(
             .background(Color.Black)
     ) {
         if (hasCameraPermission) {
-            val isScanningActive = scannedBarcode == null && scanMode == ScanMode.BARCODE
+            val isScanningActive = scannedBarcode == null
 
             CameraPreview(
                 isScanningActive = isScanningActive,
                 isFlashOn = isFlashOn,
-                imageCapture = imageCapture,
                 onBarcodeDetected = { barcode ->
                     scannedBarcode = barcode
                     onBarcodeScanned(barcode)
@@ -254,22 +164,11 @@ fun CameraScreen(
                 modifier = Modifier.fillMaxSize()
             )
 
-<<<<<<< HEAD
-            val isProductMode = scanMode == ScanMode.PRODUCT
-            val frameWidth = if (isProductMode) 280.dp else 260.dp
-            val frameHeight = if (isProductMode) 320.dp else 260.dp
-=======
             val frameSize = 260.dp
->>>>>>> ebf129a (USUWANIE: Usunięcie funkcji znalezienia produktu po zdjęciu (przyczyna: Optymalizacja projektu))
 
             // Dynamiczny kolor ramki skanera: zielony po zeskanowaniu, biały podczas szukania
             val frameColor = if (scannedBarcode != null) {
                 Color(0xFF4CAF50)
-<<<<<<< HEAD
-            } else if (isProductMode) {
-                Color(0xFF1E6F5C)
-=======
->>>>>>> ebf129a (USUWANIE: Usunięcie funkcji znalezienia produktu po zdjęciu (przyczyna: Optymalizacja projektu))
             } else {
                 Color.White
             }
@@ -306,11 +205,7 @@ fun CameraScreen(
 
             Box(
                 modifier = Modifier
-<<<<<<< HEAD
-                    .size(width = frameWidth, height = frameHeight)
-=======
                     .size(frameSize)
->>>>>>> ebf129a (USUWANIE: Usunięcie funkcji znalezienia produktu po zdjęciu (przyczyna: Optymalizacja projektu))
                     .align(Alignment.Center)
             ) {
                 // Subtelna baza obramowania
@@ -318,13 +213,8 @@ fun CameraScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .border(
-<<<<<<< HEAD
-                            width = if (isProductMode) 1.5.dp else 1.dp,
-                            color = if (isProductMode) Color(0xFF1E6F5C).copy(alpha = 0.5f) else frameColor.copy(alpha = 0.25f),
-=======
                             width = 1.dp,
                             color = frameColor.copy(alpha = 0.25f),
->>>>>>> ebf129a (USUWANIE: Usunięcie funkcji znalezienia produktu po zdjęciu (przyczyna: Optymalizacja projektu))
                             shape = RoundedCornerShape(20.dp)
                         )
                 )
@@ -389,8 +279,8 @@ fun CameraScreen(
                     )
                 }
 
-                // Animowany laser przemieszczający się od góry do dołu (tylko w trybie kodu kreskowego)
-                if (!isProductMode && scannedBarcode == null) {
+                // Animowany laser przemieszczający się od góry do dołu
+                if (scannedBarcode == null) {
                     val laserHeight = 2.dp
                     val currentLaserY = (260.dp - laserHeight) * laserProgress
 
@@ -434,98 +324,16 @@ fun CameraScreen(
 
             if (scannedBarcode == null) {
                 Text(
-                    text = if (isProductMode) "Umieść przód produktu w kadrze" else "Skieruj aparat na kod kreskowy",
+                    text = "Skieruj aparat na kod kreskowy",
                     color = Color.White,
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier
                         .align(Alignment.Center)
-                        .padding(top = if (isProductMode) 350.dp else 310.dp)
+                        .padding(top = 310.dp)
                         .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(8.dp))
                         .padding(horizontal = 14.dp, vertical = 8.dp)
                 )
 
-<<<<<<< HEAD
-            // Przełącznik trybu skanowania: [Kod kreskowy] [Zeskanuj produkt]
-            if (scannedBarcode == null) {
-                Surface(
-                    shape = RoundedCornerShape(24.dp),
-                    color = Color.Black.copy(alpha = 0.65f),
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.25f)),
-                    modifier = Modifier
-                        .statusBarsPadding()
-                        .padding(top = 16.dp)
-                        .align(Alignment.TopCenter)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Surface(
-                            shape = RoundedCornerShape(20.dp),
-                            color = if (scanMode == ScanMode.BARCODE) Color(0xFF1E6F5C) else Color.Transparent,
-                            modifier = Modifier
-                                .clickable { scanMode = ScanMode.BARCODE }
-                                .bounceClick()
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.QrCodeScanner,
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = "Kod kreskowy",
-                                    color = Color.White,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = if (scanMode == ScanMode.BARCODE) FontWeight.Bold else FontWeight.Normal
-                                )
-                            }
-                        }
-
-                        Surface(
-                            shape = RoundedCornerShape(20.dp),
-                            color = if (scanMode == ScanMode.PRODUCT) Color(0xFF1E6F5C) else Color.Transparent,
-                            modifier = Modifier
-                                .clickable { scanMode = ScanMode.PRODUCT }
-                                .bounceClick()
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.CameraAlt,
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = "Zeskanuj produkt",
-                                    color = Color.White,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = if (scanMode == ScanMode.PRODUCT) FontWeight.Bold else FontWeight.Normal
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Przyciski akcji: w trybie produktu duży przycisk migawki, w trybie kodu kreskowego tylko ręczne wpisanie
-            if (scannedBarcode == null) {
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(bottom = 30.dp, start = 20.dp, end = 20.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-=======
                 // Przycisk ręcznego wpisania kodu EAN
                 ElevatedButton(
                     onClick = { showManualInputDialog = true },
@@ -538,71 +346,14 @@ fun CameraScreen(
                         .align(Alignment.BottomCenter)
                         .padding(bottom = 36.dp)
                         .bounceClick()
->>>>>>> ebf129a (USUWANIE: Usunięcie funkcji znalezienia produktu po zdjęciu (przyczyna: Optymalizacja projektu))
                 ) {
-                    if (scanMode == ScanMode.PRODUCT) {
-                        // Duży, wygodny przycisk migawki „Zrób zdjęcie produktu”
-                        ElevatedButton(
-                            onClick = { takePhotoOfProductFront() },
-                            enabled = !isFrontProcessing,
-                            shape = RoundedCornerShape(16.dp),
-                            colors = ButtonDefaults.elevatedButtonColors(
-                                containerColor = Color(0xFF1E6F5C),
-                                contentColor = Color.White,
-                                disabledContainerColor = Color(0xFF1E6F5C).copy(alpha = 0.6f),
-                                disabledContentColor = Color.White.copy(alpha = 0.8f)
-                            ),
-                            contentPadding = PaddingValues(horizontal = 26.dp, vertical = 15.dp),
-                            modifier = Modifier
-                                .fillMaxWidth(0.9f)
-                                .bounceClick()
-                        ) {
-                            if (isFrontProcessing) {
-                                CircularProgressIndicator(
-                                    color = Color.White,
-                                    strokeWidth = 2.5.dp,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Text(
-                                    text = "Rozpoznawanie produktu...",
-                                    fontWeight = FontWeight.Bold,
-                                    style = MaterialTheme.typography.bodyLarge
-                                )
-                            } else {
-                                Icon(
-                                    imageVector = Icons.Default.CameraAlt,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Text(
-                                    text = "Zrób zdjęcie produktu",
-                                    fontWeight = FontWeight.Bold,
-                                    style = MaterialTheme.typography.bodyLarge
-                                )
-                            }
-                        }
-                    }
-
-                    // Pomocniczy przycisk: ręczne wpisanie kodu EAN (dostępny w obu trybach)
-                    ElevatedButton(
-                        onClick = { showManualInputDialog = true },
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.elevatedButtonColors(
-                            containerColor = Color.Black.copy(alpha = 0.65f),
-                            contentColor = Color.White
-                        ),
-                        modifier = Modifier.bounceClick()
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Keyboard,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(text = "Wpisz kod ręcznie", fontWeight = FontWeight.SemiBold)
-                    }
+                    Icon(
+                        imageVector = Icons.Default.Keyboard,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(text = "Wpisz kod ręcznie", fontWeight = FontWeight.SemiBold)
                 }
             }
 
@@ -780,32 +531,10 @@ fun CameraScreen(
                             Text("Anuluj")
                         }
                     }
-<<<<<<< HEAD
-                }
-            )
-        }
-
-
-        // Komunikat o braku wykrycia nazwy produktu na zdjęciu przodu
-        if (frontErrorMessage != null) {
-            AlertDialog(
-                onDismissRequest = { frontErrorMessage = null },
-                title = { Text("Nie rozpoznano produktu", fontWeight = FontWeight.Bold) },
-                text = { Text(frontErrorMessage ?: "") },
-                confirmButton = {
-                    Button(onClick = { frontErrorMessage = null }) {
-                        Text("Rozumiem")
-                    }
-                }
-            )
-        }
-        } else {            // Ekran braku uprawnień
-=======
                 )
             }
         } else {
             // Ekran braku uprawnień
->>>>>>> ebf129a (USUWANIE: Usunięcie funkcji znalezienia produktu po zdjęciu (przyczyna: Optymalizacja projektu))
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -841,7 +570,6 @@ fun CameraScreen(
 fun CameraPreview(
     isScanningActive: Boolean,
     isFlashOn: Boolean = false,
-    imageCapture: ImageCapture,
     onBarcodeDetected: (String) -> Unit,
     onCameraReady: (Camera) -> Unit = {},
     modifier: Modifier = Modifier
@@ -947,8 +675,7 @@ fun CameraPreview(
                         lifecycleOwner,
                         cameraSelector,
                         preview,
-                        imageAnalysis,
-                        imageCapture
+                        imageAnalysis
                     )
                     cameraInstance = camera
                     currentOnCameraReady(camera)
