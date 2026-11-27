@@ -63,10 +63,13 @@ dependencies {
     implementation("androidx.camera:camera-view:$cameraxVersion")
     // Google ML Kit Barcode Scanning ==== skanuje kody
     implementation("com.google.mlkit:barcode-scanning:17.3.0")
+<<<<<<< HEAD
     // Google ML Kit Text Recognition ==== rozpoznawanie tekstu ze zdjęć na urządzeniu
     implementation("com.google.mlkit:text-recognition:16.0.1")
     // Google ML Kit Image Labeling ==== rozpoznawanie kategorii produktu
     implementation("com.google.mlkit:image-labeling:17.0.9")
+=======
+>>>>>>> ebf129a (USUWANIE: Usunięcie funkcji znalezienia produktu po zdjęciu (przyczyna: Optymalizacja projektu))
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.8.1")
 
     // Retrofit & Gson

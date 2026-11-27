@@ -62,18 +62,24 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
-import androidx.compose.material3.ElevatedButton
 import androidx.compose.material3.CardDefaults
+<<<<<<< HEAD
 import androidx.compose.material3.CircularProgressIndicator
+=======
+import androidx.compose.material3.ElevatedButton
+>>>>>>> ebf129a (USUWANIE: Usunięcie funkcji znalezienia produktu po zdjęciu (przyczyna: Optymalizacja projektu))
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+<<<<<<< HEAD
 import androidx.compose.material3.Surface
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.input.KeyboardType
+=======
+>>>>>>> ebf129a (USUWANIE: Usunięcie funkcji znalezienia produktu po zdjęciu (przyczyna: Optymalizacja projektu))
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -96,6 +102,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -196,7 +203,7 @@ fun CameraScreen(
         )
     }
 
-    // Zabezpieczenie i wyczyszczenie: wyłączenie latarki po wyjściu ze skanera
+    // Wyłączenie latarki po wyjściu ze skanera
     DisposableEffect(Unit) {
         onDispose {
             try {
@@ -220,7 +227,7 @@ fun CameraScreen(
         }
     }
 
-    // Obsługa fizycznego przycisku powrotu
+    // Obsługa powrotu
     BackHandler {
         onClose()
     }
@@ -247,15 +254,22 @@ fun CameraScreen(
                 modifier = Modifier.fillMaxSize()
             )
 
+<<<<<<< HEAD
             val isProductMode = scanMode == ScanMode.PRODUCT
             val frameWidth = if (isProductMode) 280.dp else 260.dp
             val frameHeight = if (isProductMode) 320.dp else 260.dp
+=======
+            val frameSize = 260.dp
+>>>>>>> ebf129a (USUWANIE: Usunięcie funkcji znalezienia produktu po zdjęciu (przyczyna: Optymalizacja projektu))
 
             // Dynamiczny kolor ramki skanera: zielony po zeskanowaniu, biały podczas szukania
             val frameColor = if (scannedBarcode != null) {
                 Color(0xFF4CAF50)
+<<<<<<< HEAD
             } else if (isProductMode) {
                 Color(0xFF1E6F5C)
+=======
+>>>>>>> ebf129a (USUWANIE: Usunięcie funkcji znalezienia produktu po zdjęciu (przyczyna: Optymalizacja projektu))
             } else {
                 Color.White
             }
@@ -270,7 +284,6 @@ fun CameraScreen(
             // Animowany Laser Skanera oraz pulsujące narożniki
             val infiniteTransition = rememberInfiniteTransition(label = "ScannerAnimations")
 
-            // Przesuwanie linii skanera od góry do dołu ramki celownika
             val laserProgress by infiniteTransition.animateFloat(
                 initialValue = 0f,
                 targetValue = 1f,
@@ -281,7 +294,6 @@ fun CameraScreen(
                 label = "LaserProgress"
             )
 
-            // Delikatne pulsowanie przezroczystości (alpha) dla narożników ramki skanera
             val cornerAlpha by infiniteTransition.animateFloat(
                 initialValue = 0.45f,
                 targetValue = 1.0f,
@@ -294,7 +306,11 @@ fun CameraScreen(
 
             Box(
                 modifier = Modifier
+<<<<<<< HEAD
                     .size(width = frameWidth, height = frameHeight)
+=======
+                    .size(frameSize)
+>>>>>>> ebf129a (USUWANIE: Usunięcie funkcji znalezienia produktu po zdjęciu (przyczyna: Optymalizacja projektu))
                     .align(Alignment.Center)
             ) {
                 // Subtelna baza obramowania
@@ -302,8 +318,13 @@ fun CameraScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .border(
+<<<<<<< HEAD
                             width = if (isProductMode) 1.5.dp else 1.dp,
                             color = if (isProductMode) Color(0xFF1E6F5C).copy(alpha = 0.5f) else frameColor.copy(alpha = 0.25f),
+=======
+                            width = 1.dp,
+                            color = frameColor.copy(alpha = 0.25f),
+>>>>>>> ebf129a (USUWANIE: Usunięcie funkcji znalezienia produktu po zdjęciu (przyczyna: Optymalizacja projektu))
                             shape = RoundedCornerShape(20.dp)
                         )
                 )
@@ -422,8 +443,8 @@ fun CameraScreen(
                         .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(8.dp))
                         .padding(horizontal = 14.dp, vertical = 8.dp)
                 )
-            }
 
+<<<<<<< HEAD
             // Przełącznik trybu skanowania: [Kod kreskowy] [Zeskanuj produkt]
             if (scannedBarcode == null) {
                 Surface(
@@ -504,6 +525,20 @@ fun CameraScreen(
                         .padding(bottom = 30.dp, start = 20.dp, end = 20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp)
+=======
+                // Przycisk ręcznego wpisania kodu EAN
+                ElevatedButton(
+                    onClick = { showManualInputDialog = true },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.elevatedButtonColors(
+                        containerColor = Color.Black.copy(alpha = 0.65f),
+                        contentColor = Color.White
+                    ),
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 36.dp)
+                        .bounceClick()
+>>>>>>> ebf129a (USUWANIE: Usunięcie funkcji znalezienia produktu po zdjęciu (przyczyna: Optymalizacja projektu))
                 ) {
                     if (scanMode == ScanMode.PRODUCT) {
                         // Duży, wygodny przycisk migawki „Zrób zdjęcie produktu”
@@ -698,51 +733,54 @@ fun CameraScreen(
                     }
                 }
             }
-        // Dialog ręcznego wpisywania kodu EAN
-        if (showManualInputDialog) {
-            val isInputValid = manualBarcodeText.isNotBlank() && manualBarcodeText.all { it.isDigit() }
-            AlertDialog(
-                onDismissRequest = {
-                    showManualInputDialog = false
-                    manualBarcodeText = ""
-                },
-                title = {
-                    Text(
-                        text = "Wpisz kod kreskowy",
-                        fontWeight = FontWeight.Bold
-                    )
-                },
-                text = {
-                    OutlinedTextField(
-                        value = manualBarcodeText,
-                        onValueChange = { manualBarcodeText = it },
-                        label = { Text("Kod EAN (np. 5901234567890)") },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        shape = RoundedCornerShape(12.dp)
-                    )
-                },
-                confirmButton = {
-                    Button(
-                        onClick = {
-                            onBarcodeScanned(manualBarcodeText.trim())
-                            manualBarcodeText = ""
-                            showManualInputDialog = false
-                        },
-                        enabled = isInputValid
-                    ) {
-                        Text("Zatwierdź")
-                    }
-                },
-                dismissButton = {
-                    OutlinedButton(
-                        onClick = {
-                            showManualInputDialog = false
-                            manualBarcodeText = ""
+
+            // Dialog ręcznego wpisywania kodu EAN
+            if (showManualInputDialog) {
+                val isInputValid = manualBarcodeText.isNotBlank() && manualBarcodeText.all { it.isDigit() }
+                AlertDialog(
+                    onDismissRequest = {
+                        showManualInputDialog = false
+                        manualBarcodeText = ""
+                    },
+                    title = {
+                        Text(
+                            text = "Wpisz kod kreskowy",
+                            fontWeight = FontWeight.Bold
+                        )
+                    },
+                    text = {
+                        OutlinedTextField(
+                            value = manualBarcodeText,
+                            onValueChange = { manualBarcodeText = it },
+                            label = { Text("Kod EAN (np. 5901234567890)") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                    },
+                    confirmButton = {
+                        Button(
+                            onClick = {
+                                onBarcodeScanned(manualBarcodeText.trim())
+                                manualBarcodeText = ""
+                                showManualInputDialog = false
+                            },
+                            enabled = isInputValid
+                        ) {
+                            Text("Zatwierdź")
                         }
-                    ) {
-                        Text("Anuluj")
+                    },
+                    dismissButton = {
+                        OutlinedButton(
+                            onClick = {
+                                showManualInputDialog = false
+                                manualBarcodeText = ""
+                            }
+                        ) {
+                            Text("Anuluj")
+                        }
                     }
+<<<<<<< HEAD
                 }
             )
         }
@@ -762,6 +800,12 @@ fun CameraScreen(
             )
         }
         } else {            // Ekran braku uprawnień
+=======
+                )
+            }
+        } else {
+            // Ekran braku uprawnień
+>>>>>>> ebf129a (USUWANIE: Usunięcie funkcji znalezienia produktu po zdjęciu (przyczyna: Optymalizacja projektu))
             Column(
                 modifier = Modifier
                     .fillMaxSize()

@@ -264,6 +264,7 @@ fun SimilarProductsSection(
         }
     }
 }
+<<<<<<< HEAD
 
 /**
  * Karta produktu na liście wyników wyszukiwania (ze zdjęcia przodu lub po nazwie).
@@ -806,3 +807,5 @@ fun PhotoSearchResultsCard(
         }
     }
 }
+=======
+>>>>>>> ebf129a (USUWANIE: Usunięcie funkcji znalezienia produktu po zdjęciu (przyczyna: Optymalizacja projektu))
