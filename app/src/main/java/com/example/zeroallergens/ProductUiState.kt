@@ -13,4 +13,11 @@ sealed interface ProductUiState {
 
     /** Ogólny błąd (np. wyjątek sieciowy, nieoczekiwany problem). */
     data class Error(val message: String) : ProductUiState
+
+    /** Wyniki wyszukiwania produktów po nazwie / ze zdjęcia przodu opakowania. */
+    data class SearchResults(
+        val query: String,
+        val products: List<Product>,
+        val isSearching: Boolean = false
+    ) : ProductUiState
 }

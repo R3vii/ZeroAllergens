@@ -1,5 +1,6 @@
 package com.example.zeroallergens
 
+import android.graphics.Bitmap
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -27,6 +28,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         UserSubmissionsCache.init(applicationContext)
+        AllergenPreferences.init(applicationContext)
 
         // Inicjalizacja Room Database i repozytorium z cache + sprawdzaniem sieci
         val database = AppDatabase.getInstance(applicationContext)
@@ -44,6 +46,7 @@ class MainActivity : ComponentActivity() {
                 var lastScannedBarcode by remember { mutableStateOf<String?>(null) }
                 var productUiState by remember { mutableStateOf<ProductUiState>(ProductUiState.Idle) }
                 val authViewModel = remember { AuthViewModel() }
+                val homeViewModel = remember { HomeViewModel(productRepository) }
 
                 fun loadProduct(barcode: String) {
                     lastScannedBarcode = barcode
@@ -78,6 +81,40 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+                fun searchProducts(query: String) {
+                    productUiState = ProductUiState.SearchResults(
+                        query = query,
+                        products = emptyList(),
+                        isSearching = true
+                    )
+                    lifecycleScope.launch {
+                        try {
+                            val results = productRepository.searchProductsByName(query)
+                            productUiState = ProductUiState.SearchResults(
+                                query = query,
+                                products = results,
+                                isSearching = false
+                            )
+                        } catch (e: Exception) {
+                            productUiState = ProductUiState.SearchResults(
+                                query = query,
+                                products = emptyList(),
+                                isSearching = false
+                            )
+                        }
+                    }
+                }
+
+                fun displayProduct(product: Product) {
+                    val barcode = product.code ?: product.effectiveImageUrl.hashCode().toString()
+                    lastScannedBarcode = product.code
+                    productUiState = ProductUiState.Success(
+                        product = product,
+                        source = if (product.isVerified) "Firebase" else "Wyszukiwanie produktu"
+                    )
+                    authViewModel.saveToHistory(barcode, product)
+                }
+
                 when (currentScreen) {
                     AppScreen.SPLASH -> {
                         SplashScreen(
@@ -100,6 +137,13 @@ class MainActivity : ComponentActivity() {
                                 currentScreen = AppScreen.HOME
                                 loadProduct(barcode)
                             },
+                            onSearchQuerySubmit = { query ->
+                                searchProducts(query)
+                            },
+                            onProductSelected = { product ->
+                                displayProduct(product)
+                            },
+                            homeViewModel = homeViewModel,
                             authViewModel = authViewModel,
                             themeViewModel = themeViewModel,
                             modifier = Modifier.fillMaxSize()
@@ -113,6 +157,14 @@ class MainActivity : ComponentActivity() {
                             onBarcodeScanned = { barcode ->
                                 currentScreen = AppScreen.HOME
                                 loadProduct(barcode)
+                            },
+                            onPhotoCaptured = { bitmap ->
+                                currentScreen = AppScreen.HOME
+                                homeViewModel.analyzeProductPhoto(bitmap)
+                            },
+                            onPhotoCaptureError = { errorMsg ->
+                                currentScreen = AppScreen.HOME
+                                homeViewModel.setPhotoError(errorMsg)
                             }
                         )
                     }

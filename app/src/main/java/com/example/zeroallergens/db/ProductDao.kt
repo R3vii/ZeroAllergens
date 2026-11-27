@@ -15,6 +15,18 @@ interface ProductDao {
     suspend fun getProductByBarcode(barcode: String): CachedProductEntity?
 
     /**
+     * Zwraca wszystkie zbuforowane produkty z lokalnej bazy Room.
+     */
+    @Query("SELECT * FROM cached_products")
+    suspend fun getAllProducts(): List<CachedProductEntity>
+
+    /**
+     * Wyszukuje produkty po nazwie lub marce.
+     */
+    @Query("SELECT * FROM cached_products WHERE name LIKE '%' || :query || '%' OR brand LIKE '%' || :query || '%'")
+    suspend fun searchProductsByName(query: String): List<CachedProductEntity>
+
+    /**
      * Zapisuje (lub nadpisuje) produkt w lokalnym cache.
      */
     @Insert(onConflict = OnConflictStrategy.REPLACE)

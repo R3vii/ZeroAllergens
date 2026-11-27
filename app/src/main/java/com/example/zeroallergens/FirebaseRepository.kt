@@ -49,6 +49,56 @@ object FirebaseRepository {
         }
     }
 
+    /**
+     * Pobiera listę produktów z kolekcji Firestore (do wyszukiwania podobnych produktów).
+     */
+    suspend fun getAllProducts(limit: Long = 60): List<Pair<String, Product>> = suspendCancellableCoroutine { continuation ->
+        try {
+            firestore.collection("products")
+                .limit(limit)
+                .get()
+                .addOnSuccessListener { querySnapshot ->
+                    val list = querySnapshot.documents.mapNotNull { doc ->
+                        try {
+                            val barcode = doc.id
+                            val name = doc.getString("name") ?: doc.getString("product_name")
+                            val brand = doc.getString("brand") ?: doc.getString("brands")
+                            val ingredients = doc.getString("ingredients") ?: doc.getString("ingredients_text")
+                            val isVerified = doc.getBoolean("verified") ?: false
+                            val containsGluten = doc.getBoolean("containsGluten")
+                            val imageUrl = doc.getString("imageUrl") ?: doc.getString("image_url") ?: doc.getString("imageFrontUrl") ?: doc.getString("image_front_url")
+
+                            val product = Product(
+                                productName = name,
+                                brands = brand,
+                                ingredientsText = ingredients,
+                                imageUrl = imageUrl,
+                                isVerified = isVerified,
+                                containsGluten = containsGluten
+                            )
+                            barcode to product
+                        } catch (_: Exception) {
+                            null
+                        }
+                    }
+                    if (continuation.isActive) {
+                        continuation.resume(list)
+                    }
+                }
+                .addOnFailureListener { exception ->
+                    Log.e("FirebaseRepository", "Błąd pobierania listy produktów", exception)
+                    if (continuation.isActive) {
+                        continuation.resume(emptyList())
+                    }
+                }
+        } catch (e: Exception) {
+            Log.e("FirebaseRepository", "Wyjątek podczas pobierania produktów", e)
+            if (continuation.isActive) {
+                continuation.resume(emptyList())
+            }
+        }
+    }
+
     suspend fun addProduct(
         barcode: String,
         name: String,

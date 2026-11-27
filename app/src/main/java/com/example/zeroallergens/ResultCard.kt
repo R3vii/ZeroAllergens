@@ -42,6 +42,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -80,7 +81,10 @@ fun ResultCard(
         modifier = modifier
     ) {
         if (product != null) {
-            val glutenStatus = AllergenChecker.checkGluten(product)
+            val selectedAllergens by AllergenPreferences.selectedAllergens.collectAsState()
+            val glutenStatus = remember(product, selectedAllergens) {
+                AllergenChecker.checkAllergens(product, selectedAllergens)
+            }
 
             ElevatedCard(
                 modifier = Modifier
@@ -185,8 +189,55 @@ fun ResultCard(
 
                     Spacer(modifier = Modifier.height(20.dp))
 
-                    // --- 2. Duży Baner Statusu Glutenu z pulsującą ikoną ostrzegawczą ---
+                    // --- 2. Duży Baner Statusu Alergenów z pulsującą ikoną ostrzegawczą ---
                     GlutenBanner(status = glutenStatus)
+
+                    // Kafelki wykrytych alergenów
+                    if (glutenStatus is GlutenStatus.Dangerous && glutenStatus.detectedAllergens.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            glutenStatus.detectedAllergens.forEach { allergen ->
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = Color(0xFFFFEBEE),
+                                    border = BorderStroke(1.dp, Color(0xFFEF9A9A))
+                                ) {
+                                    Text(
+                                        text = "${allergen.emoji} Wykryto: ${allergen.displayName}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = Color(0xFFC62828),
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                    )
+                                }
+                            }
+                        }
+                    } else if (glutenStatus is GlutenStatus.MayContain && glutenStatus.mayContainAllergens.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            glutenStatus.mayContainAllergens.forEach { allergen ->
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = Color(0xFFFFF3E0),
+                                    border = BorderStroke(1.dp, Color(0xFFFFCC80))
+                                ) {
+                                    Text(
+                                        text = "${allergen.emoji} Może zawierać: ${allergen.displayName}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = Color(0xFFE65100),
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
 
                     Spacer(modifier = Modifier.height(18.dp))
 
@@ -245,23 +296,39 @@ fun GlutenBanner(status: GlutenStatus) {
             backgroundColor = Color(0xFFE8F5E9),
             borderColor     = Color(0xFF2E7D32),
             icon            = Icons.Default.Shield,
-            title           = "PRODUKT BEZGLUTENOWY",
-            subtitle        = null
+            title           = "BEZPIECZNY DLA CIEBIE",
+            subtitle        = "Brak wykrytych alergenów z Twojej listy"
         )
-        is GlutenStatus.Dangerous -> BannerParams(
-            backgroundColor = Color(0xFFFFEBEE),
-            borderColor     = Color(0xFFC62828),
-            icon            = Icons.Default.Warning,
-            title           = "ZAWIERA GLUTEN!",
-            subtitle        = "W podanym produkcie wykryto gluten"
-        )
-        is GlutenStatus.MayContain -> BannerParams(
-            backgroundColor = Color(0xFFFFF3E0),
-            borderColor     = Color(0xFFE65100),
-            icon            = Icons.Default.Warning,
-            title           = "MOŻE ZAWIERAĆ GLUTEN",
-            subtitle        = "Wykryto składniki, które mogą posiadać w sobie gluten"
-        )
+        is GlutenStatus.Dangerous -> {
+            val allergenNames = status.detectedAllergens.joinToString { it.displayName }
+            val bannerTitle = if (status.detectedAllergens.size == 1 && status.detectedAllergens.first() == AllergenType.GLUTEN) {
+                "ZAWIERA GLUTEN!"
+            } else {
+                "ZAWIERA WYBRANE ALERGENY!"
+            }
+            BannerParams(
+                backgroundColor = Color(0xFFFFEBEE),
+                borderColor     = Color(0xFFC62828),
+                icon            = Icons.Default.Warning,
+                title           = bannerTitle,
+                subtitle        = "Wykryto: $allergenNames"
+            )
+        }
+        is GlutenStatus.MayContain -> {
+            val allergenNames = status.mayContainAllergens.joinToString { it.displayName }
+            val bannerTitle = if (status.mayContainAllergens.size == 1 && status.mayContainAllergens.first() == AllergenType.GLUTEN) {
+                "MOŻE ZAWIERAĆ GLUTEN"
+            } else {
+                "RYZYKO ŚLADOWYCH ILOŚCI"
+            }
+            BannerParams(
+                backgroundColor = Color(0xFFFFF3E0),
+                borderColor     = Color(0xFFE65100),
+                icon            = Icons.Default.Warning,
+                title           = bannerTitle,
+                subtitle        = "Może zawierać: $allergenNames"
+            )
+        }
         is GlutenStatus.Unknown -> BannerParams(
             backgroundColor = Color(0xFFF5F5F5),
             borderColor     = Color(0xFF9E9E9E),

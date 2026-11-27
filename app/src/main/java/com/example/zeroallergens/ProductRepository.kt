@@ -215,4 +215,104 @@ class ProductRepository(
             else           -> "${minutes / 1440} dni"
         }
     }
+
+    /**
+     * Wyszukuje produkty po nazwie / marce:
+     * - Baza lokalna Room
+     * - Zgłoszenia użytkownika
+     * - Firebase Firestore (jeśli online)
+     * - Open Food Facts Search API (jeśli online)
+     * Zwraca połączone, unikalne wyniki.
+     */
+    suspend fun searchProductsByName(query: String): List<Product> {
+        val trimmed = query.trim()
+        if (trimmed.isBlank()) return emptyList()
+
+        val resultsMap = mutableMapOf<String, Product>()
+
+        // 1. Przeszukaj lokalną bazę Room
+        try {
+            val roomResults = productDao.searchProductsByName(trimmed)
+            for (entity in roomResults) {
+                val prod = entity.toProduct()
+                val key = entity.barcode.ifBlank { prod.productName ?: "" }
+                if (key.isNotBlank()) {
+                    resultsMap[key] = prod
+                }
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Błąd wyszukiwania w Room DB dla '$trimmed'", e)
+        }
+
+        // 2. Przeszukaj zgłoszenia użytkownika
+        try {
+            val userSubmissions = UserSubmissionsCache.getAllSubmissionsWithBarcodes()
+            for ((barcode, prod) in userSubmissions) {
+                val matchesName = prod.productName?.contains(trimmed, ignoreCase = true) == true
+                val matchesBrand = prod.brands?.contains(trimmed, ignoreCase = true) == true
+                if (matchesName || matchesBrand) {
+                    val key = barcode.ifBlank { prod.productName ?: "" }
+                    if (key.isNotBlank() && !resultsMap.containsKey(key)) {
+                        resultsMap[key] = prod.copy(code = barcode)
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Błąd wyszukiwania w UserSubmissionsCache", e)
+        }
+
+        // 3. Jeśli urządzenie jest online, przeszukaj Firestore oraz Open Food Facts API
+        if (context.isNetworkAvailable()) {
+            // A. Firestore
+            try {
+                val firestoreProducts = FirebaseRepository.getAllProducts(limit = 80)
+                for ((barcode, prod) in firestoreProducts) {
+                    val matchesName = prod.productName?.contains(trimmed, ignoreCase = true) == true
+                    val matchesBrand = prod.brands?.contains(trimmed, ignoreCase = true) == true
+                    if (matchesName || matchesBrand) {
+                        val key = barcode.ifBlank { prod.productName ?: "" }
+                        if (key.isNotBlank() && !resultsMap.containsKey(key)) {
+                            val resolved = resolveImageUrl(prod.copy(code = barcode))
+                            resultsMap[key] = resolved
+                            saveToCache(barcode, resolved)
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Błąd wyszukiwania w Firestore dla '$trimmed'", e)
+            }
+
+            // B. Open Food Facts Search API
+            try {
+                val offResponse = RetrofitInstance.api.searchProducts(trimmed)
+                val offProducts = offResponse.products ?: emptyList()
+                for (offProd in offProducts) {
+                    val barcode = offProd.code.orEmpty()
+                    val key = barcode.ifBlank { offProd.productName ?: "" }
+                    if (key.isNotBlank() && !resultsMap.containsKey(key)) {
+                        val resolved = resolveImageUrl(offProd)
+                        resultsMap[key] = resolved
+                        if (barcode.isNotBlank()) {
+                            saveToCache(barcode, resolved)
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Błąd wyszukiwania w Open Food Facts dla '$trimmed'", e)
+            }
+        }
+
+        return resultsMap.values.toList().ifEmpty {
+            // Fallback: wyszukaj po najdłuższym pojedynczym słowie z zapytania
+            val longestWord = trimmed.split(Regex("\\s+"))
+                .filter { it.length >= 3 }
+                .maxByOrNull { it.length }
+            if (longestWord != null && longestWord != trimmed) {
+                Log.d(TAG, "Fallback: wyszukiwanie po słowie '$longestWord' zamiast '$trimmed'")
+                searchProductsByName(longestWord)
+            } else {
+                emptyList()
+            }
+        }
+    }
 }

@@ -19,6 +19,7 @@ fun Product.toCachedEntity(barcode: String) = CachedProductEntity(
  * Odtwarza [Product] z lokalnej encji Room.
  */
 fun CachedProductEntity.toProduct() = Product(
+    code = barcode,
     productName = name,
     brands = brand,
     ingredientsText = ingredients,

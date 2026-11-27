@@ -16,7 +16,21 @@ data class ProductResponse(
     val product: Product? = null
 )
 
+data class OpenFoodFactsSearchResponse(
+    @SerializedName("count")
+    val count: Int? = null,
+
+    @SerializedName("page")
+    val page: Int? = null,
+
+    @SerializedName("products")
+    val products: List<Product>? = null
+)
+
 data class Product(
+    @SerializedName("code")
+    val code: String? = null,
+
     @SerializedName("product_name")
     val productName: String? = null,
 

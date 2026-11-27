@@ -68,6 +68,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -75,6 +76,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
@@ -98,11 +100,17 @@ fun HomeScreen(
     productUiState: ProductUiState = ProductUiState.Idle,
     onProductAdded: (String) -> Unit = {},
     onHistoryItemClick: (String) -> Unit = {},
+    onSearchQuerySubmit: (String) -> Unit = {},
+    onProductSelected: (Product) -> Unit = {},
+    homeViewModel: HomeViewModel? = null,
     authViewModel: AuthViewModel = remember { AuthViewModel() },
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     val currentUser by authViewModel.currentUser.collectAsState()
+    val photoSearchState by homeViewModel?.photoSearchState?.collectAsState()
+        ?: remember { mutableStateOf<PhotoSearchState>(PhotoSearchState.Idle) }
     var showAddProductSheet by remember { mutableStateOf(false) }
     var showProfileSheet by remember { mutableStateOf(false) }
     var showAdminPanel by remember { mutableStateOf(false) }
@@ -231,6 +239,33 @@ fun HomeScreen(
             )
             Spacer(modifier = Modifier.height(24.dp))
 
+            // Stan: Wyniki wyszukiwania ze zdjęcia produktu (PhotoSearchState)
+            if (photoSearchState !is PhotoSearchState.Idle) {
+                PhotoSearchResultsCard(
+                    state = photoSearchState,
+                    onQuerySubmit = { query -> homeViewModel?.searchByQuery(query) },
+                    onProductClick = onProductSelected,
+                    onDismiss = { homeViewModel?.dismissPhotoSearch() },
+                    onScanBarcodeClick = onStartScanClick,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 24.dp)
+                )
+            }
+
+            // Stan: Wyniki wyszukiwania ze zdjęcia przodu produktu lub po nazwie
+            if (productUiState is ProductUiState.SearchResults) {
+                SearchResultsSection(
+                    searchState = productUiState,
+                    onQuerySubmit = onSearchQuerySubmit,
+                    onProductClick = onProductSelected,
+                    onScanAgainClick = onStartScanClick,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 24.dp)
+                )
+            }
+
             // Stan ładowania z animacją
             AnimatedVisibility(
                 visible = productUiState is ProductUiState.Loading,
@@ -297,6 +332,30 @@ fun HomeScreen(
                     )
                 }
             )
+
+            // Sekcja „Podobne produkty” dla aktualnie wyświetlanego wyniku
+            var similarProductsForCurrent by remember(successProduct) { mutableStateOf<List<SimilarProduct>>(emptyList()) }
+            LaunchedEffect(successProduct, lastScannedBarcode) {
+                if (successProduct != null) {
+                    similarProductsForCurrent = SimilarProductsFinder.findSimilarByProduct(
+                        context = context,
+                        product = successProduct,
+                        currentBarcode = lastScannedBarcode
+                    )
+                } else {
+                    similarProductsForCurrent = emptyList()
+                }
+            }
+
+            if (successProduct != null && similarProductsForCurrent.isNotEmpty()) {
+                SimilarProductsSection(
+                    similarProducts = similarProductsForCurrent,
+                    onProductClick = { item ->
+                        onProductAdded(item.barcode)
+                    },
+                    modifier = Modifier.padding(bottom = 24.dp)
+                )
+            }
 
             // ── Stan: Błąd ogólny ──────────────────────────────────────────────────
             AnimatedVisibility(
@@ -556,8 +615,8 @@ private fun IngredientsSection(
         val seen = mutableSetOf<String>()
 
         rawTokens.forEach { token ->
-            val hasRed = AllergenChecker.findGlutenKeyword(token) != null
-            val hasOrange = AllergenChecker.findUncertainKeyword(token) != null
+            val hasRed = AllergenChecker.findMatchingDirectAllergen(token) != null || AllergenChecker.findGlutenKeyword(token) != null
+            val hasOrange = AllergenChecker.findMatchingMayContainAllergen(token) != null || AllergenChecker.findUncertainKeyword(token) != null
             val lower = token.lowercase()
             if (hasRed && seen.add(lower)) {
                 warningItems.add(WarningIngredient(token, isDangerous = true))

@@ -66,4 +66,11 @@ object UserSubmissionsCache {
     fun getAllSubmissions(): List<Product> {
         return memoryCache.values.toList()
     }
+
+    /**
+     * Zwraca mapę wszystkich lokalnych zgłoszeń użytkownika wraz z ich kodami EAN.
+     */
+    fun getAllSubmissionsWithBarcodes(): Map<String, Product> {
+        return memoryCache.toMap()
+    }
 }

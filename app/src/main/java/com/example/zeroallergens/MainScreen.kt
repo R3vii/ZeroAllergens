@@ -34,6 +34,9 @@ fun MainScreen(
     productUiState: ProductUiState,
     onProductAdded: (String) -> Unit,
     onHistoryItemClick: (String) -> Unit,
+    onSearchQuerySubmit: (String) -> Unit = {},
+    onProductSelected: (Product) -> Unit = {},
+    homeViewModel: HomeViewModel? = null,
     authViewModel: AuthViewModel,
     themeViewModel: ThemeViewModel,
     modifier: Modifier = Modifier
@@ -103,6 +106,9 @@ fun MainScreen(
                         productUiState = productUiState,
                         onProductAdded = onProductAdded,
                         onHistoryItemClick = onHistoryItemClick,
+                        onSearchQuerySubmit = onSearchQuerySubmit,
+                        onProductSelected = onProductSelected,
+                        homeViewModel = homeViewModel,
                         authViewModel = authViewModel,
                         modifier = Modifier
                             .fillMaxSize()
