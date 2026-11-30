@@ -1,7 +1,15 @@
 package com.example.zeroallergens
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,9 +22,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -49,8 +55,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
@@ -107,9 +113,9 @@ fun AllergenPreferencesScreen(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.elevatedCardColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
+                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
                 ),
-                elevation = CardDefaults.elevatedCardElevation(defaultElevation = 0.dp)
+                elevation = CardDefaults.elevatedCardElevation(defaultElevation = 1.dp)
             ) {
                 Row(
                     modifier = Modifier
@@ -158,13 +164,10 @@ fun AllergenPreferencesScreen(
             // Przycisk „Przywróć domyślne"
             Button(
                 onClick = {
-                    // Odznacz wszystko poza glutenem
                     val current = AllergenPreferences.selectedAllergens.value
-                    // Włącz gluten, jeśli nie jest wybrany
                     if (!current.contains(AllergenType.GLUTEN)) {
                         AllergenPreferences.toggleAllergen(AllergenType.GLUTEN)
                     }
-                    // Odznacz wszystkie inne
                     val toRemove = current.filter { it != AllergenType.GLUTEN }
                     toRemove.forEach { AllergenPreferences.toggleAllergen(it) }
                     scope.launch {
@@ -176,7 +179,9 @@ fun AllergenPreferencesScreen(
                     containerColor = MaterialTheme.colorScheme.surfaceVariant,
                     contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                 ),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .bounceClick()
             ) {
                 Text(
                     text = "Przywróć domyślne (tylko Gluten)",
@@ -197,17 +202,23 @@ private fun AllergenCard(
     modifier: Modifier = Modifier
 ) {
     val activeColor = MaterialTheme.colorScheme.primary
-    val activeBgColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.18f)
+    val activeBgColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.22f)
 
+    // Płynne, nienachalne animacje koloru (200 ms)
     val animatedBorderColor by animateColorAsState(
-        targetValue = if (isChecked) activeColor.copy(alpha = 0.6f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-        animationSpec = tween(durationMillis = 250),
+        targetValue = if (isChecked) activeColor.copy(alpha = 0.65f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+        animationSpec = tween(durationMillis = 200),
         label = "borderColor"
     )
     val animatedBgColor by animateColorAsState(
         targetValue = if (isChecked) activeBgColor else MaterialTheme.colorScheme.surface,
-        animationSpec = tween(durationMillis = 250),
+        animationSpec = tween(durationMillis = 200),
         label = "bgColor"
+    )
+    val emojiScale by animateFloatAsState(
+        targetValue = if (isChecked) 1.08f else 1.0f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        label = "emojiScale"
     )
 
     OutlinedCard(
@@ -231,14 +242,19 @@ private fun AllergenCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Emoji / ikona alergenu
+            // Emoji / ikona alergenu z subtelnym wyskalowaniem po włączeniu
             Surface(
                 shape = RoundedCornerShape(12.dp),
                 color = if (isChecked)
                     MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
                 else
                     MaterialTheme.colorScheme.surfaceVariant,
-                modifier = Modifier.size(48.dp)
+                modifier = Modifier
+                    .size(48.dp)
+                    .graphicsLayer {
+                        scaleX = emojiScale
+                        scaleY = emojiScale
+                    }
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Text(
@@ -260,7 +276,11 @@ private fun AllergenCard(
                         fontWeight = FontWeight.Bold,
                         color = if (isChecked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                     )
-                    if (isChecked) {
+                    AnimatedVisibility(
+                        visible = isChecked,
+                        enter = fadeIn(tween(180)) + scaleIn(tween(180), initialScale = 0.7f),
+                        exit = fadeOut(tween(140)) + scaleOut(tween(140), targetScale = 0.7f)
+                    ) {
                         Icon(
                             imageVector = Icons.Default.CheckCircle,
                             contentDescription = null,
@@ -277,13 +297,15 @@ private fun AllergenCard(
                 )
             }
 
-            // Przełącznik
+            // Przełącznik M3
             Switch(
                 checked = isChecked,
                 onCheckedChange = { onToggle() },
                 colors = SwitchDefaults.colors(
                     checkedThumbColor = Color.White,
-                    checkedTrackColor = MaterialTheme.colorScheme.primary
+                    checkedTrackColor = MaterialTheme.colorScheme.primary,
+                    uncheckedThumbColor = MaterialTheme.colorScheme.outline,
+                    uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant
                 )
             )
         }

@@ -16,6 +16,7 @@ import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -24,6 +25,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -67,7 +69,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -166,47 +167,61 @@ fun CameraScreen(
 
             val frameSize = 260.dp
 
-            // Dynamiczny kolor ramki skanera: zielony po zeskanowaniu, biały podczas szukania
-            val frameColor = if (scannedBarcode != null) {
-                Color(0xFF4CAF50)
-            } else {
-                Color.White
-            }
+            // Płynna zmiana koloru ramki i lasera po zeskanowaniu
+            val frameColor by animateColorAsState(
+                targetValue = if (scannedBarcode != null) Color(0xFF4CAF50) else Color.White,
+                animationSpec = tween(durationMillis = 200),
+                label = "FrameColor"
+            )
 
-            // Kolor lasera skanera: czerwony podczas szukania, zielony po wykryciu
-            val laserColor = if (scannedBarcode != null) {
-                Color(0xFF4CAF50)
-            } else {
-                Color(0xFFE53935)
-            }
+            val laserColor by animateColorAsState(
+                targetValue = if (scannedBarcode != null) Color(0xFF4CAF50) else Color(0xFFE53935),
+                animationSpec = tween(durationMillis = 200),
+                label = "LaserColor"
+            )
 
-            // Animowany Laser Skanera oraz pulsujące narożniki
+            // Płynny, nienachalny ruch lasera i subtelne pulsowanie narożników
             val infiniteTransition = rememberInfiniteTransition(label = "ScannerAnimations")
 
             val laserProgress by infiniteTransition.animateFloat(
                 initialValue = 0f,
                 targetValue = 1f,
                 animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 2000, easing = LinearEasing),
+                    animation = tween(durationMillis = 1800, easing = LinearEasing),
                     repeatMode = RepeatMode.Reverse
                 ),
                 label = "LaserProgress"
             )
 
             val cornerAlpha by infiniteTransition.animateFloat(
-                initialValue = 0.45f,
+                initialValue = 0.5f,
                 targetValue = 1.0f,
                 animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 900, easing = FastOutSlowInEasing),
+                    animation = tween(durationMillis = 800, easing = FastOutSlowInEasing),
                     repeatMode = RepeatMode.Reverse
                 ),
                 label = "CornerAlpha"
+            )
+
+            // Subtelny puls skali ramki przy wyszukiwaniu
+            val frameScale by infiniteTransition.animateFloat(
+                initialValue = 1.0f,
+                targetValue = 1.018f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(durationMillis = 1200, easing = FastOutSlowInEasing),
+                    repeatMode = RepeatMode.Reverse
+                ),
+                label = "FramePulseScale"
             )
 
             Box(
                 modifier = Modifier
                     .size(frameSize)
                     .align(Alignment.Center)
+                    .graphicsLayer {
+                        scaleX = if (scannedBarcode == null) frameScale else 1f
+                        scaleY = if (scannedBarcode == null) frameScale else 1f
+                    }
             ) {
                 // Subtelna baza obramowania
                 Box(
@@ -368,6 +383,7 @@ fun CameraScreen(
                     .statusBarsPadding()
                     .padding(16.dp)
                     .align(Alignment.TopStart)
+                    .bounceClick()
             ) {
                 Text(
                     text = "✕",
@@ -406,7 +422,11 @@ fun CameraScreen(
             // Karta z wynikiem skanowania u dołu ekranu
             AnimatedVisibility(
                 visible = scannedBarcode != null,
-                enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+                enter = slideInVertically(
+                    animationSpec = tween(220),
+                    initialOffsetY = { it }
+                ) + fadeIn(animationSpec = tween(220)),
+                exit = fadeOut(animationSpec = tween(150)),
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
@@ -469,14 +489,18 @@ fun CameraScreen(
                         ) {
                             OutlinedButton(
                                 onClick = { scannedBarcode = null },
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .bounceClick()
                             ) {
                                 Text(text = "Skanuj kolejny")
                             }
 
                             Button(
                                 onClick = onClose,
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .bounceClick()
                             ) {
                                 Text(text = "Gotowe")
                             }

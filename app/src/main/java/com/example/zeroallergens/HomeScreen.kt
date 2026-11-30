@@ -88,6 +88,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.zeroallergens.ui.theme.AllergenTheme
 import com.example.zeroallergens.ui.theme.PoppinsFont
 import com.example.zeroallergens.ui.theme.ZeroAllergensTheme
 import kotlinx.coroutines.launch
@@ -639,11 +640,12 @@ private fun IngredientsSection(
     }
 
     // 1. Sekcja Ostrzeżeń (na górze) – tylko gdy wykryto groźne lub niepewne składniki
+    val statusColors = AllergenTheme.statusColors
     if (detectedWarningIngredients.isNotEmpty()) {
         Text(
             text = "Wykryte alergeny i potencjalne źródła:",
             style = MaterialTheme.typography.labelMedium,
-            color = if (detectedWarningIngredients.any { it.isDangerous }) Color(0xFFC62828) else Color(0xFFE65100),
+            color = if (detectedWarningIngredients.any { it.isDangerous }) statusColors.dangerText else statusColors.warningText,
             fontWeight = FontWeight.Bold
         )
         Spacer(modifier = Modifier.height(6.dp))
@@ -654,9 +656,9 @@ private fun IngredientsSection(
         ) {
             detectedWarningIngredients.forEach { item ->
                 val (chipBg, chipBorder, chipText, iconTint) = if (item.isDangerous) {
-                    Quad(Color(0xFFFFEBEE), Color(0xFFEF9A9A), Color(0xFFB71C1C), Color(0xFFC62828))
+                    Quad(statusColors.dangerBg, statusColors.dangerBorder, statusColors.dangerText, statusColors.dangerIcon)
                 } else {
-                    Quad(Color(0xFFFFE0B2), Color(0xFFFFB74D), Color(0xFFE65100), Color(0xFFE65100))
+                    Quad(statusColors.warningBg, statusColors.warningBorder, statusColors.warningText, statusColors.warningIcon)
                 }
 
                 AssistChip(
@@ -836,10 +838,11 @@ private fun IngredientDetailSheet(
                 .fillMaxWidth()
                 .padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 32.dp)
         ) {
+            val statusColors = AllergenTheme.statusColors
             val (iconBgColor, iconTint, iconVector) = when {
-                isDangerous -> Triple(Color(0xFFFFEBEE), Color(0xFFC62828), Icons.Default.Warning)
-                isUncertain -> Triple(Color(0xFFFFE0B2), Color(0xFFE65100), Icons.Default.Warning)
-                else        -> Triple(Color(0xFFE8F5E9), Color(0xFF2E7D32), Icons.Default.CheckCircleOutline)
+                isDangerous -> Triple(statusColors.dangerBg, statusColors.dangerIcon, Icons.Default.Warning)
+                isUncertain -> Triple(statusColors.warningBg, statusColors.warningIcon, Icons.Default.Warning)
+                else        -> Triple(statusColors.safeBg, statusColors.safeIcon, Icons.Default.CheckCircleOutline)
             }
 
             // Nagłówek: ikona + nazwa
@@ -883,9 +886,9 @@ private fun IngredientDetailSheet(
 
             // Plakietka statusu
             val (badgeBgColor, badgeText, badgeBorder, badgeTextColor) = when {
-                isDangerous -> Quad(Color(0xFFFFEBEE), "⚠️  Zawiera gluten", Color(0xFFEF9A9A), Color(0xFFB71C1C))
-                isUncertain -> Quad(Color(0xFFFFE0B2), "⚠️  Może zawierać gluten", Color(0xFFFFB74D), Color(0xFFE65100))
-                else        -> Quad(Color(0xFFE8F5E9), "✅  Brak wykrytych alergenów", Color(0xFFA5D6A7), Color(0xFF1B5E20))
+                isDangerous -> Quad(statusColors.dangerBg, "⚠️  Zawiera gluten", statusColors.dangerBorder, statusColors.dangerText)
+                isUncertain -> Quad(statusColors.warningBg, "⚠️  Może zawierać gluten", statusColors.warningBorder, statusColors.warningText)
+                else        -> Quad(statusColors.safeBg, "✅  Brak wykrytych alergenów", statusColors.safeBorder, statusColors.safeText)
             }
             Surface(
                 shape = RoundedCornerShape(10.dp),
