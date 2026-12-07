@@ -71,9 +71,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -601,41 +604,45 @@ private fun IngredientsSection(
         return
     }
 
-    // Wykrywanie składników do kafelków ostrzeżeń (czerwone i pomarańczowe)
-    val detectedWarningIngredients = remember(ingredientsText, glutenStatus) {
-        // Dzielimy tekst po przecinkach, średnikach, dwukropkach oraz nawiasach jako separatorach,
-        // usuwając przedrostki (np. "Kluski (81%):"), nawiasy procentowe oraz interpunkcję.
-        val rawTokens = ingredientsText
-            .split(Regex("[,;:()\\[\\]{}]"))
-            .map { token ->
-                token.trim().trim { it in " :,.;%()[]{}\"'-–—" }
-            }
-            .filter { it.isNotBlank() }
+    // Wykrywanie składników do kafelków ostrzeżeń poza wątkiem głównym (Dispatchers.Default)
+    val detectedWarningIngredients by produceState(
+        initialValue = emptyList<WarningIngredient>(),
+        key1 = ingredientsText,
+        key2 = glutenStatus
+    ) {
+        value = withContext(Dispatchers.Default) {
+            val rawTokens = ingredientsText
+                .split(Regex("[,;:()\\[\\]{}]"))
+                .map { token ->
+                    token.trim().trim { it in " :,.;%()[]{}\"'-–—" }
+                }
+                .filter { it.isNotBlank() }
 
-        val warningItems = mutableListOf<WarningIngredient>()
-        val seen = mutableSetOf<String>()
+            val warningItems = mutableListOf<WarningIngredient>()
+            val seen = mutableSetOf<String>()
 
-        rawTokens.forEach { token ->
-            val hasRed = AllergenChecker.findMatchingDirectAllergen(token) != null || AllergenChecker.findGlutenKeyword(token) != null
-            val hasOrange = AllergenChecker.findMatchingMayContainAllergen(token) != null || AllergenChecker.findUncertainKeyword(token) != null
-            val lower = token.lowercase()
-            if (hasRed && seen.add(lower)) {
-                warningItems.add(WarningIngredient(token, isDangerous = true))
-            } else if (hasOrange && seen.add(lower)) {
-                warningItems.add(WarningIngredient(token, isDangerous = false))
+            rawTokens.forEach { token ->
+                val hasRed = AllergenChecker.findMatchingDirectAllergen(token) != null || AllergenChecker.findGlutenKeyword(token) != null
+                val hasOrange = AllergenChecker.findMatchingMayContainAllergen(token) != null || AllergenChecker.findUncertainKeyword(token) != null
+                val lower = token.lowercase()
+                if (hasRed && seen.add(lower)) {
+                    warningItems.add(WarningIngredient(token, isDangerous = true))
+                } else if (hasOrange && seen.add(lower)) {
+                    warningItems.add(WarningIngredient(token, isDangerous = false))
+                }
             }
-        }
 
-        if (warningItems.isNotEmpty()) {
-            warningItems
-        } else when (glutenStatus) {
-            is GlutenStatus.Dangerous -> glutenStatus.foundGlutenSources.map {
-                WarningIngredient(it, isDangerous = true)
+            if (warningItems.isNotEmpty()) {
+                warningItems
+            } else when (glutenStatus) {
+                is GlutenStatus.Dangerous -> glutenStatus.foundGlutenSources.map {
+                    WarningIngredient(it, isDangerous = true)
+                }
+                is GlutenStatus.MayContain -> glutenStatus.uncertainIngredients.map {
+                    WarningIngredient(it, isDangerous = false)
+                }
+                else -> emptyList()
             }
-            is GlutenStatus.MayContain -> glutenStatus.uncertainIngredients.map {
-                WarningIngredient(it, isDangerous = false)
-            }
-            else -> emptyList()
         }
     }
 
@@ -702,64 +709,67 @@ private fun IngredientsSection(
     )
     Spacer(modifier = Modifier.height(6.dp))
 
-    val annotatedIngredients = remember(ingredientsText) {
-        buildAnnotatedString {
-            append(ingredientsText)
+    val annotatedIngredients by produceState(
+        initialValue = buildAnnotatedString { append(ingredientsText) },
+        key1 = ingredientsText
+    ) {
+        value = withContext(Dispatchers.Default) {
+            buildAnnotatedString {
+                append(ingredientsText)
 
-            // Lista zablokowanych zakresów znaków, aby dłuższe frazy nie były nadpisywane
-            val highlightedRanges = mutableListOf<IntRange>()
+                // Lista zablokowanych zakresów znaków, aby dłuższe frazy nie były nadpisywane
+                val highlightedRanges = mutableListOf<IntRange>()
 
-            // 1. Podświetlenie słów z pomarańczowej listy (najpierw najdłuższe frazy, np. "może zawierać gluten")
-            AllergenChecker.ORANGE_KEYWORDS
-                .sortedByDescending { it.length }
-                .forEach { keyword ->
-                    val regex = AllergenChecker.createWordRegex(keyword)
-                    regex.findAll(ingredientsText).forEach { matchResult ->
-                        val range = matchResult.range
-                        // Sprawdzamy czy zakres nie pokrywa się z żadnym zablokowanym zakresem
-                        val overlaps = highlightedRanges.any { existing ->
-                            maxOf(range.first, existing.first) <= minOf(range.last, existing.last)
-                        }
-                        if (!overlaps) {
-                            highlightedRanges.add(range)
-                            addStyle(
-                                style = SpanStyle(
-                                    color = Color(0xFFE65100),
-                                    fontWeight = FontWeight.Bold,
-                                    background = Color(0xFFFFE0B2)
-                                ),
-                                start = range.first,
-                                end = range.last + 1
-                            )
+                // 1. Podświetlenie słów z pomarańczowej listy (najpierw najdłuższe frazy, np. "może zawierać gluten")
+                AllergenChecker.ORANGE_KEYWORDS
+                    .sortedByDescending { it.length }
+                    .forEach { keyword ->
+                        val regex = AllergenChecker.createWordRegex(keyword)
+                        regex.findAll(ingredientsText).forEach { matchResult ->
+                            val range = matchResult.range
+                            val overlaps = highlightedRanges.any { existing ->
+                                maxOf(range.first, existing.first) <= minOf(range.last, existing.last)
+                            }
+                            if (!overlaps) {
+                                highlightedRanges.add(range)
+                                addStyle(
+                                    style = SpanStyle(
+                                        color = Color(0xFFE65100),
+                                        fontWeight = FontWeight.Bold,
+                                        background = Color(0xFFFFE0B2)
+                                    ),
+                                    start = range.first,
+                                    end = range.last + 1
+                                )
+                            }
                         }
                     }
-                }
 
-            // 2. Podświetlenie słów z czerwonej listy (pewny gluten - tylko poza zablokowanymi zakresami)
-            AllergenChecker.RED_KEYWORDS
-                .sortedByDescending { it.length }
-                .forEach { keyword ->
-                    val regex = AllergenChecker.createWordRegex(keyword)
-                    regex.findAll(ingredientsText).forEach { matchResult ->
-                        val range = matchResult.range
-                        // Sprawdzamy czy zakres nie pokrywa się z żadnym zablokowanym zakresem
-                        val overlaps = highlightedRanges.any { existing ->
-                            maxOf(range.first, existing.first) <= minOf(range.last, existing.last)
-                        }
-                        if (!overlaps) {
-                            highlightedRanges.add(range)
-                            addStyle(
-                                style = SpanStyle(
-                                    color = Color(0xFFC62828),
-                                    fontWeight = FontWeight.Bold,
-                                    background = Color(0xFFFFEBEE)
-                                ),
-                                start = range.first,
-                                end = range.last + 1
-                            )
+                // 2. Podświetlenie słów z czerwonej listy (pewny gluten - tylko poza zablokowanymi zakresami)
+                AllergenChecker.RED_KEYWORDS
+                    .sortedByDescending { it.length }
+                    .forEach { keyword ->
+                        val regex = AllergenChecker.createWordRegex(keyword)
+                        regex.findAll(ingredientsText).forEach { matchResult ->
+                            val range = matchResult.range
+                            val overlaps = highlightedRanges.any { existing ->
+                                maxOf(range.first, existing.first) <= minOf(range.last, existing.last)
+                            }
+                            if (!overlaps) {
+                                highlightedRanges.add(range)
+                                addStyle(
+                                    style = SpanStyle(
+                                        color = Color(0xFFC62828),
+                                        fontWeight = FontWeight.Bold,
+                                        background = Color(0xFFFFEBEE)
+                                    ),
+                                    start = range.first,
+                                    end = range.last + 1
+                                )
+                            }
                         }
                     }
-                }
+            }
         }
     }
 

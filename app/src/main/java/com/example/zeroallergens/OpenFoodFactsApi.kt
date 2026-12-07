@@ -6,6 +6,21 @@ import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.http.GET
 import retrofit2.http.Path
 import retrofit2.http.Query
+import java.util.concurrent.TimeUnit
+
+/**
+ * Współdzielony singleton OkHttpClient z rozsądnymi timeoutami połączenia i odczytu,
+ * dzięki czemu wszystkie moduły sieciowe dzielą tę samą pulę połączeń i wątków.
+ */
+object NetworkClient {
+    val sharedOkHttpClient: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(10, TimeUnit.SECONDS)
+            .readTimeout(15, TimeUnit.SECONDS)
+            .writeTimeout(15, TimeUnit.SECONDS)
+            .build()
+    }
+}
 
 interface OpenFoodFactsApi {
     @GET("api/v2/product/{barcode}.json")
@@ -19,7 +34,7 @@ object RetrofitInstance {
     private const val BASE_URL = "https://world.openfoodfacts.org/"
 
     private val okHttpClient by lazy {
-        OkHttpClient.Builder()
+        NetworkClient.sharedOkHttpClient.newBuilder()
             .addInterceptor { chain ->
                 val request = chain.request().newBuilder()
                     .header("User-Agent", "ZeroAllergensAndroidApp/1.0")

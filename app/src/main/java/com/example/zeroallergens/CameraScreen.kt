@@ -92,6 +92,7 @@ import com.google.mlkit.vision.barcode.BarcodeScannerOptions
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
+import java.util.concurrent.Executors
 
 @Composable
 fun CameraScreen(
@@ -615,6 +616,9 @@ fun CameraPreview(
         BarcodeScanning.getClient(options)
     }
 
+    // Dedykowany wątek w tle do analizy klatek (nie blokuje wątku głównego UI)
+    val analysisExecutor = remember { Executors.newSingleThreadExecutor() }
+
     // Reaktywna synchronizacja stanu latarki z CameraX
     LaunchedEffect(isFlashOn, cameraInstance) {
         cameraInstance?.let { cam ->
@@ -638,6 +642,7 @@ fun CameraPreview(
                 }
                 cameraProviderFuture.get().unbindAll()
                 barcodeScanner.close()
+                analysisExecutor.shutdown()
             } catch (e: Exception) {
                 Log.e("CameraPreview", "Błąd zwalniania zasobów", e)
             }
@@ -649,7 +654,10 @@ fun CameraPreview(
             val previewView = PreviewView(ctx).apply {
                 scaleType = PreviewView.ScaleType.FILL_CENTER
             }
-            val executor = ContextCompat.getMainExecutor(ctx)
+            val mainExecutor = ContextCompat.getMainExecutor(ctx)
+            var lastDetectedCode: String? = null
+            var lastDetectedTimestamp = 0L
+            val scanCooldownMs = 1500L
 
             cameraProviderFuture.addListener({
                 try {
@@ -662,7 +670,7 @@ fun CameraPreview(
                         .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                         .build()
 
-                    imageAnalysis.setAnalyzer(executor) { imageProxy ->
+                    imageAnalysis.setAnalyzer(analysisExecutor) { imageProxy ->
                         val mediaImage = imageProxy.image
                         if (mediaImage != null && currentScanningActive) {
                             val inputImage = InputImage.fromMediaImage(
@@ -672,10 +680,19 @@ fun CameraPreview(
                             barcodeScanner.process(inputImage)
                                 .addOnSuccessListener { barcodes ->
                                     if (currentScanningActive) {
+                                        val now = System.currentTimeMillis()
                                         for (barcode in barcodes) {
                                             val rawValue = barcode.rawValue
                                             if (!rawValue.isNullOrBlank()) {
-                                                currentOnBarcodeDetected(rawValue)
+                                                val isSameInCooldown = rawValue == lastDetectedCode &&
+                                                    (now - lastDetectedTimestamp) < scanCooldownMs
+                                                if (!isSameInCooldown) {
+                                                    lastDetectedCode = rawValue
+                                                    lastDetectedTimestamp = now
+                                                    previewView.post {
+                                                        currentOnBarcodeDetected(rawValue)
+                                                    }
+                                                }
                                                 break
                                             }
                                         }
@@ -710,7 +727,7 @@ fun CameraPreview(
                 } catch (e: Exception) {
                     Log.e("CameraPreview", "Błąd powiązania kamery", e)
                 }
-            }, executor)
+            }, mainExecutor)
 
             previewView
         },

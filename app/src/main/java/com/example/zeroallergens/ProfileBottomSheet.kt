@@ -507,7 +507,11 @@ private fun ProfileHistoryContent(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = PaddingValues(bottom = 24.dp)
             ) {
-                itemsIndexed(scanHistory, key = { _, item -> item.barcode }) { index, item ->
+                itemsIndexed(
+                    items = scanHistory,
+                    key = { _, item -> item.barcode },
+                    contentType = { _, _ -> "scan_history_item" }
+                ) { index, item ->
                     var isVisible by remember { mutableStateOf(false) }
                     LaunchedEffect(Unit) {
                         delay((index * 50L).coerceAtMost(600L))
@@ -633,7 +637,11 @@ private fun ProfileSubmissionsContent(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = PaddingValues(bottom = 24.dp)
             ) {
-                itemsIndexed(userSubmissions, key = { _, submission -> submission.id }) { index, submission ->
+                itemsIndexed(
+                    items = userSubmissions,
+                    key = { _, submission -> submission.id },
+                    contentType = { _, _ -> "user_submission_item" }
+                ) { index, submission ->
                     var isVisible by remember { mutableStateOf(false) }
                     LaunchedEffect(Unit) {
                         delay((index * 50L).coerceAtMost(600L))

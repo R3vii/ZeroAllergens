@@ -1,12 +1,12 @@
-# Add project specific R8 rules here.
-# AGP will combine all keep rule files in src/main/keepRules to pass to R8
-#
-# For more details, see
-#   https://d.android.com/r/tools/r8/keep-rules
+# AGP keepRules (łączone z proguard-rules.pro przez R8)
+-keepattributes SourceFile,LineNumberTable,Signature,*Annotation*
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+-keep class com.example.zeroallergens.ProductResponse { *; }
+-keep class com.example.zeroallergens.Product { *; }
+-keep class com.example.zeroallergens.OpenFoodFactsSearchResponse { *; }
+-keep class com.example.zeroallergens.NewsArticle { *; }
+-keep class com.example.zeroallergens.RelatedProductItem { *; }
+-keep class com.example.zeroallergens.CachedFeedWrapper { *; }
+-keep class com.example.zeroallergens.UserSubmission { *; }
+-keep class com.example.zeroallergens.ScanHistoryItem { *; }
+-keep class com.example.zeroallergens.db.** { *; }

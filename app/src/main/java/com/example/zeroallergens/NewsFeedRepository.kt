@@ -8,10 +8,8 @@ import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.CacheControl
-import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
-import java.util.concurrent.TimeUnit
 
 data class RelatedProductItem(
     val ean: String = "",
@@ -52,10 +50,7 @@ class NewsFeedRepository(private val context: Context) {
     }
 
     private val gson = Gson()
-    private val httpClient = OkHttpClient.Builder()
-        .connectTimeout(10, TimeUnit.SECONDS)
-        .readTimeout(10, TimeUnit.SECONDS)
-        .build()
+    private val httpClient get() = NetworkClient.sharedOkHttpClient
 
     private val cacheFile: File
         get() = File(context.cacheDir, CACHE_FILE_NAME)

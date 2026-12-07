@@ -47,6 +47,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -105,11 +106,13 @@ fun HomeFeedScreen(
         isOffline = result.isOffline
     }
 
-    val filteredArticles = remember(articles, selectedCategory) {
-        if (selectedCategory == "Wszystkie") {
-            articles
-        } else {
-            articles.filter { it.category.equals(selectedCategory, ignoreCase = true) }
+    val filteredArticles by remember {
+        derivedStateOf {
+            if (selectedCategory == "Wszystkie") {
+                articles
+            } else {
+                articles.filter { it.category.equals(selectedCategory, ignoreCase = true) }
+            }
         }
     }
 
@@ -208,7 +211,11 @@ fun HomeFeedScreen(
                 .fillMaxWidth()
                 .padding(bottom = 10.dp)
         ) {
-            items(FEED_CATEGORIES) { category ->
+            items(
+                items = FEED_CATEGORIES,
+                key = { it },
+                contentType = { "category_chip" }
+            ) { category ->
                 val isSelected = selectedCategory == category
                 FilterChip(
                     selected = isSelected,
@@ -274,7 +281,8 @@ fun HomeFeedScreen(
                 ) {
                     items(
                         items = filteredArticles,
-                        key = { it.id.ifBlank { it.title } }
+                        key = { it.id.ifBlank { it.title } },
+                        contentType = { "news_article" }
                     ) { article ->
                         NewsArticleCard(
                             article = article,

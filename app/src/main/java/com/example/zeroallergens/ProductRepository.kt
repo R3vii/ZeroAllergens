@@ -50,6 +50,7 @@ class ProductRepository(
          * aby odebrać ewentualne zmiany danych (edycja przez admina, nowe informacje).
          */
         const val CACHE_TTL_MS = 24 * 60 * 60 * 1000L // 24h
+        const val MAX_CACHED_PRODUCTS = 250
 
         private const val TAG = "ProductRepository"
     }
@@ -187,10 +188,11 @@ class ProductRepository(
         }
     }
 
-    /** Zapisuje produkt do lokalnego cache Room. Błędy są tylko logowane. */
+    /** Zapisuje produkt do lokalnego cache Room i przycina najstarsze wpisy ponad limit. */
     private suspend fun saveToCache(barcode: String, product: Product) {
         try {
             productDao.insertProduct(product.toCachedEntity(barcode))
+            productDao.trimOldProducts(MAX_CACHED_PRODUCTS)
             Log.d(TAG, "Cache zaktualizowany: $barcode")
         } catch (e: Exception) {
             Log.e(TAG, "Błąd zapisu do cache: $barcode", e)

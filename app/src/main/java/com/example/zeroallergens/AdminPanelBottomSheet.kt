@@ -251,7 +251,11 @@ fun AdminPanelBottomSheet(
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        itemsIndexed(pendingSubmissions, key = { _, submission -> submission.id }) { index, submission ->
+                        itemsIndexed(
+                            items = pendingSubmissions,
+                            key = { _, submission -> submission.id },
+                            contentType = { _, _ -> "pending_submission_item" }
+                        ) { index, submission ->
                             var isVisible by remember { mutableStateOf(false) }
                             LaunchedEffect(Unit) {
                                 delay((index * 50L).coerceAtMost(600L))
