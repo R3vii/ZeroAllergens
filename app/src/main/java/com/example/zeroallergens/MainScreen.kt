@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
@@ -16,19 +17,19 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 
 enum class MainNavigationTab {
+    HOME,
     SCANNER,
     SETTINGS
 }
 
 @Composable
 fun MainScreen(
+    selectedTab: MainNavigationTab,
+    onTabSelected: (MainNavigationTab) -> Unit,
+    onArticleClick: (NewsArticle) -> Unit,
     onStartScanClick: () -> Unit,
     lastScannedBarcode: String?,
     productUiState: ProductUiState,
@@ -42,7 +43,11 @@ fun MainScreen(
     onNavigateToAllergenPreferences: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    var selectedTab by remember { mutableStateOf(MainNavigationTab.SCANNER) }
+    val navItemColors = NavigationBarItemDefaults.colors(
+        selectedIconColor = MaterialTheme.colorScheme.primary,
+        selectedTextColor = MaterialTheme.colorScheme.primary,
+        indicatorColor = MaterialTheme.colorScheme.primaryContainer
+    )
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -52,8 +57,23 @@ fun MainScreen(
                 contentColor = MaterialTheme.colorScheme.onSurface
             ) {
                 NavigationBarItem(
+                    selected = selectedTab == MainNavigationTab.HOME,
+                    onClick = { onTabSelected(MainNavigationTab.HOME) },
+                    icon = {
+                        Icon(
+                            imageVector = Icons.Default.Home,
+                            contentDescription = "Główna"
+                        )
+                    },
+                    label = {
+                        Text("Główna")
+                    },
+                    colors = navItemColors
+                )
+
+                NavigationBarItem(
                     selected = selectedTab == MainNavigationTab.SCANNER,
-                    onClick = { selectedTab = MainNavigationTab.SCANNER },
+                    onClick = { onTabSelected(MainNavigationTab.SCANNER) },
                     icon = {
                         Icon(
                             imageVector = Icons.Default.QrCodeScanner,
@@ -63,16 +83,12 @@ fun MainScreen(
                     label = {
                         Text("Skaner")
                     },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = MaterialTheme.colorScheme.primary,
-                        selectedTextColor = MaterialTheme.colorScheme.primary,
-                        indicatorColor = MaterialTheme.colorScheme.primaryContainer
-                    )
+                    colors = navItemColors
                 )
 
                 NavigationBarItem(
                     selected = selectedTab == MainNavigationTab.SETTINGS,
-                    onClick = { selectedTab = MainNavigationTab.SETTINGS },
+                    onClick = { onTabSelected(MainNavigationTab.SETTINGS) },
                     icon = {
                         Icon(
                             imageVector = Icons.Default.Settings,
@@ -82,11 +98,7 @@ fun MainScreen(
                     label = {
                         Text("Ustawienia")
                     },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = MaterialTheme.colorScheme.primary,
-                        selectedTextColor = MaterialTheme.colorScheme.primary,
-                        indicatorColor = MaterialTheme.colorScheme.primaryContainer
-                    )
+                    colors = navItemColors
                 )
             }
         },
@@ -95,11 +107,19 @@ fun MainScreen(
     ) { innerPadding ->
         Crossfade(
             targetState = selectedTab,
-            animationSpec = tween(durationMillis = 300),
+            animationSpec = tween(durationMillis = 250),
             label = "BottomNavCrossfade",
             modifier = Modifier.fillMaxSize()
         ) { currentTab ->
             when (currentTab) {
+                MainNavigationTab.HOME -> {
+                    HomeFeedScreen(
+                        onArticleClick = onArticleClick,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(bottom = innerPadding.calculateBottomPadding())
+                    )
+                }
                 MainNavigationTab.SCANNER -> {
                     HomeScreen(
                         onStartScanClick = onStartScanClick,

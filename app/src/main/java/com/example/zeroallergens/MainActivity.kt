@@ -20,7 +20,8 @@ enum class AppScreen {
     SPLASH,
     HOME,
     CAMERA,
-    ALLERGEN_PREFERENCES
+    ALLERGEN_PREFERENCES,
+    ARTICLE_DETAIL
 }
 
 class MainActivity : ComponentActivity() {
@@ -43,6 +44,8 @@ class MainActivity : ComponentActivity() {
 
             ZeroAllergensTheme(darkTheme = isDarkTheme) {
                 var currentScreen by remember { mutableStateOf(AppScreen.SPLASH) }
+                var selectedTab by remember { mutableStateOf(MainNavigationTab.HOME) }
+                var selectedArticle by remember { mutableStateOf<NewsArticle?>(null) }
                 var lastScannedBarcode by remember { mutableStateOf<String?>(null) }
                 var productUiState by remember { mutableStateOf<ProductUiState>(ProductUiState.Idle) }
                 val authViewModel = remember { AuthViewModel() }
@@ -125,16 +128,24 @@ class MainActivity : ComponentActivity() {
                     }
                     AppScreen.HOME -> {
                         MainScreen(
+                            selectedTab = selectedTab,
+                            onTabSelected = { selectedTab = it },
+                            onArticleClick = { article ->
+                                selectedArticle = article
+                                currentScreen = AppScreen.ARTICLE_DETAIL
+                            },
                             onStartScanClick = {
                                 currentScreen = AppScreen.CAMERA
                             },
                             lastScannedBarcode = lastScannedBarcode,
                             productUiState = productUiState,
                             onProductAdded = { barcode ->
+                                selectedTab = MainNavigationTab.SCANNER
                                 loadProduct(barcode)
                             },
                             onHistoryItemClick = { barcode ->
                                 currentScreen = AppScreen.HOME
+                                selectedTab = MainNavigationTab.SCANNER
                                 loadProduct(barcode)
                             },
                             onSearchQuerySubmit = { query ->
@@ -159,6 +170,7 @@ class MainActivity : ComponentActivity() {
                             },
                             onBarcodeScanned = { barcode ->
                                 currentScreen = AppScreen.HOME
+                                selectedTab = MainNavigationTab.SCANNER
                                 loadProduct(barcode)
                             }
                         )
@@ -169,6 +181,24 @@ class MainActivity : ComponentActivity() {
                                 currentScreen = AppScreen.HOME
                             }
                         )
+                    }
+                    AppScreen.ARTICLE_DETAIL -> {
+                        val article = selectedArticle
+                        if (article != null) {
+                            ArticleDetailScreen(
+                                article = article,
+                                onBack = {
+                                    currentScreen = AppScreen.HOME
+                                },
+                                onProductClick = { ean ->
+                                    currentScreen = AppScreen.HOME
+                                    selectedTab = MainNavigationTab.SCANNER
+                                    loadProduct(ean)
+                                }
+                            )
+                        } else {
+                            currentScreen = AppScreen.HOME
+                        }
                     }
                 }
             }
