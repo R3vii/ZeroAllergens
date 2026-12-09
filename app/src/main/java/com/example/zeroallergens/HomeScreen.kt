@@ -320,11 +320,32 @@ fun HomeScreen(
             // Stan sukcesu z animacją (ResultCard z AnimatedVisibility: slideInVertically + fadeIn + scaleIn)
             val successProduct = (productUiState as? ProductUiState.Success)?.product
             val successSource = (productUiState as? ProductUiState.Success)?.source
+            val favoritesRepository = remember(context) { FavoritesRepository(context.applicationContext) }
+            val effectiveSuccessEan = remember(successProduct, lastScannedBarcode) {
+                if (successProduct != null) {
+                    FavoritesRepository.resolveEan(successProduct, lastScannedBarcode)
+                } else {
+                    ""
+                }
+            }
+            val isSuccessFavorite by favoritesRepository
+                .isFavorite(effectiveSuccessEan)
+                .collectAsState(initial = false)
 
             ResultCard(
                 product = successProduct,
                 lastScannedBarcode = lastScannedBarcode,
                 source = successSource,
+                isFavorite = isSuccessFavorite,
+                onToggleFavorite = {
+                    val prod = successProduct ?: return@ResultCard
+                    scope.launch {
+                        val added = favoritesRepository.toggleFavorite(prod, lastScannedBarcode)
+                        snackbarHostState.showSnackbar(
+                            message = if (added) "Dodano do ulubionych" else "Usunięto z ulubionych"
+                        )
+                    }
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 24.dp),
@@ -532,6 +553,10 @@ fun HomeScreen(
             onHistoryItemClick = { barcode ->
                 showProfileSheet = false
                 onHistoryItemClick(barcode)
+            },
+            onFavoriteProductClick = { product ->
+                showProfileSheet = false
+                onProductSelected(product)
             }
         )
     }

@@ -28,3 +28,28 @@ fun CachedProductEntity.toProduct() = Product(
     isVerified = isVerified
 )
 
+/**
+ * Konwertuje [Product] na encję ulubionego produktu [FavoriteProductEntity].
+ */
+fun Product.toFavoriteEntity(ean: String) = FavoriteProductEntity(
+    ean = ean,
+    name = (productName ?: product_name).orEmpty().ifBlank { "Produkt $ean" },
+    brand = brands.orEmpty(),
+    imageUrl = imageUrl ?: effectiveImageUrl,
+    ingredients = (ingredientsText ?: ingredients_text).orEmpty(),
+    containsGluten = containsGluten,
+    isVerified = isVerified
+)
+
+/**
+ * Odtwarza [Product] z zapisanej encji ulubionego produktu [FavoriteProductEntity] (działa offline).
+ */
+fun FavoriteProductEntity.toProduct() = Product(
+    code = ean,
+    productName = name,
+    brands = brand,
+    ingredientsText = ingredients,
+    imageUrl = imageUrl,
+    containsGluten = containsGluten,
+    isVerified = isVerified
+)

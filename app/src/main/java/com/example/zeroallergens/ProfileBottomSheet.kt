@@ -42,6 +42,9 @@ import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.HourglassEmpty
 import androidx.compose.material.icons.filled.Lock
@@ -72,8 +75,12 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import com.example.zeroallergens.db.FavoriteProductEntity
+import com.example.zeroallergens.db.toProduct
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -93,7 +100,8 @@ import com.google.firebase.auth.FirebaseUser
 enum class ProfileSubScreen {
     MAIN,
     HISTORY,
-    SUBMISSIONS
+    SUBMISSIONS,
+    FAVORITES
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -102,6 +110,7 @@ fun ProfileBottomSheet(
     authViewModel: AuthViewModel,
     onDismiss: () -> Unit,
     onHistoryItemClick: (String) -> Unit = {},
+    onFavoriteProductClick: (Product) -> Unit = {},
     modifier: Modifier = Modifier,
     sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 ) {
@@ -111,6 +120,10 @@ fun ProfileBottomSheet(
     val userSubmissions by authViewModel.userSubmissions.collectAsState()
     val scanHistory by authViewModel.scanHistory.collectAsState()
     val context = LocalContext.current
+    val favoritesRepository = remember(context) { FavoritesRepository(context.applicationContext) }
+    val favorites by favoritesRepository.getAllFavorites().collectAsState(initial = emptyList())
+    val selectedAllergens by AllergenPreferences.selectedAllergens.collectAsState()
+    val scope = rememberCoroutineScope()
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -121,107 +134,142 @@ fun ProfileBottomSheet(
         modifier = modifier
     ) {
         if (currentUser == null) {
-            // ==========================================
-            // WIDOK DLA UŻYTKOWNIKA NIEZALOGOWANEGO
-            // ==========================================
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp)
-                    .navigationBarsPadding()
-                    .padding(bottom = 32.dp, top = 12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    modifier = Modifier.size(72.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.AccountCircle,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(48.dp)
-                        )
-                    }
-                }
+            var showLoggedOutFavorites by remember { mutableStateOf(false) }
 
-                Spacer(modifier = Modifier.height(16.dp))
+            BackHandler(enabled = showLoggedOutFavorites) {
+                showLoggedOutFavorites = false
+            }
 
-                Text(
-                    text = "Zaloguj się do ZeroAllergens",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Text(
-                    text = "Zaloguj się przez konto Google, aby móc zgłaszać nowe produkty do bazy, śledzić status ich weryfikacji i współtworzyć społeczność bezpiecznego jedzenia.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    lineHeight = 22.sp
-                )
-
-                if (authError != null) {
-                    Spacer(modifier = Modifier.height(14.dp))
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = Color(0xFFFFEBEE),
-                        border = BorderStroke(1.dp, Color(0xFFEF9A9A)),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = authError ?: "",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color(0xFFC62828),
-                            modifier = Modifier.padding(12.dp),
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                Button(
-                    onClick = { authViewModel.signInWithGoogle(context) },
-                    enabled = !isSigningIn,
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF1E6F5C),
-                        contentColor = Color.White
-                    ),
-                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp),
+            if (showLoggedOutFavorites) {
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(52.dp)
-                        .bounceClick()
+                        .fillMaxHeight(0.85f)
+                        .navigationBarsPadding()
                 ) {
-                    if (isSigningIn) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(24.dp),
-                            color = Color.White,
-                            strokeWidth = 2.5.dp
-                        )
-                    } else {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                    ProfileFavoritesContent(
+                        favorites = favorites,
+                        selectedAllergens = selectedAllergens,
+                        onBack = { showLoggedOutFavorites = false },
+                        onFavoriteClick = { fav -> onFavoriteProductClick(fav.toProduct()) },
+                        onRemoveFavorite = { ean ->
+                            scope.launch { favoritesRepository.removeFavorite(ean) }
+                        }
+                    )
+                }
+            } else {
+                // ==========================================
+                // WIDOK DLA UŻYTKOWNIKA NIEZALOGOWANEGO
+                // ==========================================
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp)
+                        .navigationBarsPadding()
+                        .padding(bottom = 32.dp, top = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        modifier = Modifier.size(72.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                imageVector = Icons.Default.Lock,
+                                imageVector = Icons.Default.AccountCircle,
                                 contentDescription = null,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Text(
-                                text = "Zaloguj się przez Google",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 16.sp
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(48.dp)
                             )
                         }
                     }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Text(
+                        text = "Zaloguj się do ZeroAllergens",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Text(
+                        text = "Zaloguj się przez konto Google, aby móc zgłaszać nowe produkty do bazy, śledzić status ich weryfikacji i współtworzyć społeczność bezpiecznego jedzenia.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        lineHeight = 22.sp
+                    )
+
+                    if (authError != null) {
+                        Spacer(modifier = Modifier.height(14.dp))
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = Color(0xFFFFEBEE),
+                            border = BorderStroke(1.dp, Color(0xFFEF9A9A)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = authError ?: "",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color(0xFFC62828),
+                                modifier = Modifier.padding(12.dp),
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(24.dp))
+
+                    Button(
+                        onClick = { authViewModel.signInWithGoogle(context) },
+                        enabled = !isSigningIn,
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF1E6F5C),
+                            contentColor = Color.White
+                        ),
+                        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
+                            .bounceClick()
+                    ) {
+                        if (isSigningIn) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(24.dp),
+                                color = Color.White,
+                                strokeWidth = 2.5.dp
+                            )
+                        } else {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Default.Lock,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Text(
+                                    text = "Zaloguj się przez Google",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 16.sp
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(18.dp))
+
+                    ProfileNavCard(
+                        title = "Ulubione produkty",
+                        subtitle = "Zapisane lokalnie produkty (działają offline)",
+                        icon = Icons.Default.Favorite,
+                        badgeCount = favorites.size,
+                        onClick = { showLoggedOutFavorites = true }
+                    )
                 }
             }
         } else {
@@ -262,11 +310,24 @@ fun ProfileBottomSheet(
                         ProfileSubScreen.MAIN -> {
                             ProfileMainContent(
                                 user = user,
+                                favoritesCount = favorites.size,
                                 scanHistoryCount = scanHistory.size,
                                 submissionsCount = userSubmissions.size,
+                                onNavigateToFavorites = { currentScreen = ProfileSubScreen.FAVORITES },
                                 onNavigateToHistory = { currentScreen = ProfileSubScreen.HISTORY },
                                 onNavigateToSubmissions = { currentScreen = ProfileSubScreen.SUBMISSIONS },
                                 onSignOut = { authViewModel.signOut() }
+                            )
+                        }
+                        ProfileSubScreen.FAVORITES -> {
+                            ProfileFavoritesContent(
+                                favorites = favorites,
+                                selectedAllergens = selectedAllergens,
+                                onBack = { currentScreen = ProfileSubScreen.MAIN },
+                                onFavoriteClick = { fav -> onFavoriteProductClick(fav.toProduct()) },
+                                onRemoveFavorite = { ean ->
+                                    scope.launch { favoritesRepository.removeFavorite(ean) }
+                                }
                             )
                         }
                         ProfileSubScreen.HISTORY -> {
@@ -296,8 +357,10 @@ fun ProfileBottomSheet(
 @Composable
 private fun ProfileMainContent(
     user: FirebaseUser,
+    favoritesCount: Int,
     scanHistoryCount: Int,
     submissionsCount: Int,
+    onNavigateToFavorites: () -> Unit,
     onNavigateToHistory: () -> Unit,
     onNavigateToSubmissions: () -> Unit,
     onSignOut: () -> Unit
@@ -385,6 +448,16 @@ private fun ProfileMainContent(
         Spacer(modifier = Modifier.height(20.dp))
 
         // ---- Kafelki nawigacyjne ----
+        ProfileNavCard(
+            title = "Ulubione produkty",
+            subtitle = "Zapisane produkty (dostępne także offline)",
+            icon = Icons.Default.Favorite,
+            badgeCount = favoritesCount,
+            onClick = onNavigateToFavorites
+        )
+
+        Spacer(modifier = Modifier.height(14.dp))
+
         ProfileNavCard(
             title = "Moja historia skanowania",
             subtitle = "Przeglądaj wcześniej sprawdzane produkty",
@@ -988,3 +1061,212 @@ private data class StatusParams(
     val text: String,
     val icon: ImageVector
 )
+
+// ---------------------------------------------------------------------------
+// Podstrona: Ulubione produkty (FAVORITES)
+// ---------------------------------------------------------------------------
+
+@Composable
+private fun ProfileFavoritesContent(
+    favorites: List<FavoriteProductEntity>,
+    selectedAllergens: Set<AllergenType>,
+    onBack: () -> Unit,
+    onFavoriteClick: (FavoriteProductEntity) -> Unit,
+    onRemoveFavorite: (String) -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 24.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Wróć do profilu",
+                    tint = MaterialTheme.colorScheme.onSurface
+                )
+            }
+            Spacer(modifier = Modifier.width(4.dp))
+            Text(
+                text = "Ulubione produkty",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f)
+            )
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.primaryContainer
+            ) {
+                Text(
+                    text = "${favorites.size}",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        if (favorites.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        modifier = Modifier.size(64.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.FavoriteBorder,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(32.dp)
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Text(
+                        text = "Brak ulubionych produktów",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = "Kliknij ikonę serca na karcie produktu, aby zapisać go na później i mieć do niego szybki dostęp także offline.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                contentPadding = PaddingValues(bottom = 24.dp)
+            ) {
+                items(
+                    items = favorites,
+                    key = { it.ean },
+                    contentType = { "favorite_product_item" }
+                ) { item ->
+                    val status = remember(item, selectedAllergens) {
+                        AllergenChecker.checkAllergens(item.toProduct(), selectedAllergens)
+                    }
+                    FavoriteProductCard(
+                        item = item,
+                        glutenStatus = status,
+                        onClick = { onFavoriteClick(item) },
+                        onRemoveClick = { onRemoveFavorite(item.ean) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FavoriteProductCard(
+    item: FavoriteProductEntity,
+    glutenStatus: GlutenStatus,
+    onClick: () -> Unit,
+    onRemoveClick: () -> Unit
+) {
+    ElevatedCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
+            .bounceClick(minScale = 0.985f),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.elevatedCardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 2.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(
+                modifier = Modifier.size(56.dp),
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+            ) {
+                AsyncImage(
+                    model = item.imageUrl,
+                    contentDescription = item.name,
+                    contentScale = ContentScale.Crop,
+                    placeholder = rememberVectorPainter(Icons.Default.Restaurant),
+                    error = rememberVectorPainter(Icons.Default.Restaurant),
+                    fallback = rememberVectorPainter(Icons.Default.Restaurant),
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = item.name,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (item.brand.isNotBlank()) {
+                    Text(
+                        text = item.brand,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Spacer(modifier = Modifier.height(4.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    GlutenMiniBadge(glutenStatus = glutenStatus)
+                    Text(
+                        text = "EAN: ${item.ean}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            IconButton(onClick = onRemoveClick) {
+                Icon(
+                    imageVector = Icons.Default.DeleteOutline,
+                    contentDescription = "Usuń z ulubionych",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
