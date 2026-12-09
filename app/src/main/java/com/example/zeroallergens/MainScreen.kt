@@ -115,6 +115,12 @@ fun MainScreen(
                 MainNavigationTab.HOME -> {
                     HomeFeedScreen(
                         onArticleClick = onArticleClick,
+                        authViewModel = authViewModel,
+                        onHistoryItemClick = onHistoryItemClick,
+                        onProductSelected = { product ->
+                            onProductSelected(product)
+                            onTabSelected(MainNavigationTab.SCANNER)
+                        },
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(bottom = innerPadding.calculateBottomPadding())

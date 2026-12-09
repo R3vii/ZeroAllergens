@@ -134,84 +134,11 @@ fun HomeScreen(
             }
         },
         topBar = {
-            CenterAlignedTopAppBar(
-                title = {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(36.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_logo),
-                                    contentDescription = "Logo ZeroAllergens",
-                                    tint = MaterialTheme.colorScheme.onPrimary,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text(
-                            text = buildAnnotatedString {
-                                withStyle(SpanStyle(color = MaterialTheme.colorScheme.primary)) {
-                                    append("Zero")
-                                }
-                                withStyle(SpanStyle(color = statusColors.brandAccent)) {
-                                    append("Allergens")
-                                }
-                            },
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = PoppinsFont,
-                            letterSpacing = 1.sp
-                        )
-                    }
-                },
-                actions = {
-                    // Przycisk Panelu Admina (widoczny tylko dla revi.pingwin23@gmail.com)
-                    if (currentUser.isAdmin) {
-                        IconButton(
-                            onClick = { showAdminPanel = true },
-                            modifier = Modifier.padding(start = 4.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.AdminPanelSettings,
-                                contentDescription = "Panel Administratora",
-                                tint = statusColors.adminAccent,
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-                    }
-                    // Przycisk Profilu
-                    IconButton(
-                        onClick = { showProfileSheet = true },
-                        modifier = Modifier.padding(end = 8.dp)
-                    ) {
-                        if (!currentUser?.photoUrl?.toString().isNullOrBlank()) {
-                            AsyncImage(
-                                model = currentUser?.photoUrl,
-                                contentDescription = "Profil użytkownika",
-                                modifier = Modifier
-                                    .size(32.dp)
-                                    .clip(CircleShape),
-                                contentScale = ContentScale.Crop
-                            )
-                        } else {
-                            Icon(
-                                imageVector = Icons.Default.AccountCircle,
-                                contentDescription = "Profil użytkownika",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(32.dp)
-                            )
-                        }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                )
+            ZeroAllergensTopBar(
+                subtitle = "Skaner",
+                currentUser = currentUser,
+                onAccountClick = { showProfileSheet = true },
+                onAdminClick = { showAdminPanel = true }
             )
         },
         containerColor = MaterialTheme.colorScheme.background,

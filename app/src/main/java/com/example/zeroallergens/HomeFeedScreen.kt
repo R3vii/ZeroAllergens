@@ -30,6 +30,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.Newspaper
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.WifiOff
@@ -42,11 +44,13 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -84,16 +88,22 @@ private val FEED_CATEGORIES = listOf(
 @Composable
 fun HomeFeedScreen(
     onArticleClick: (NewsArticle) -> Unit,
+    authViewModel: AuthViewModel = remember { AuthViewModel() },
+    onHistoryItemClick: (String) -> Unit = {},
+    onProductSelected: (Product) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val repository = remember(context) { NewsFeedRepository(context.applicationContext) }
     val scope = rememberCoroutineScope()
+    val currentUser by authViewModel.currentUser.collectAsState()
 
     var articles by remember { mutableStateOf<List<NewsArticle>>(emptyList()) }
     var isRefreshing by remember { mutableStateOf(false) }
     var isOffline by remember { mutableStateOf(false) }
     var selectedCategory by rememberSaveable { mutableStateOf("Wszystkie") }
+    var showProfileSheet by remember { mutableStateOf(false) }
+    var showAdminPanel by remember { mutableStateOf(false) }
 
     // Natychmiastowy odczyt cache + odświeżenie w tle jeśli minęło > 15 minut
     LaunchedEffect(Unit) {
@@ -116,55 +126,24 @@ fun HomeFeedScreen(
         }
     }
 
-    Column(
+    Scaffold(
+        topBar = {
+            ZeroAllergensTopBar(
+                subtitle = "Aktualności i poradniki",
+                currentUser = currentUser,
+                onAccountClick = { showProfileSheet = true },
+                onAdminClick = { showAdminPanel = true }
+            )
+        },
+        containerColor = MaterialTheme.colorScheme.background,
         modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .statusBarsPadding()
-    ) {
-        // Estetyczny nagłówek ekranu „Główna”
-        Row(
+    ) { innerPadding ->
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .fillMaxSize()
+                .padding(innerPadding)
         ) {
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(36.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_logo),
-                        contentDescription = "Logo ZeroAllergens",
-                        tint = Color.White,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column {
-                Text(
-                    text = buildAnnotatedString {
-                        withStyle(SpanStyle(color = MaterialTheme.colorScheme.primary)) {
-                            append("Zero")
-                        }
-                        withStyle(SpanStyle(color = AllergenTheme.statusColors.brandAccent)) {
-                            append("Allergens")
-                        }
-                    },
-                    style = MaterialTheme.typography.titleLarge,
-                    fontFamily = PoppinsFont,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = "Aktualności i poradniki",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
+            Spacer(modifier = Modifier.height(12.dp))
 
         // Dyskretna informacja o trybie offline
         AnimatedVisibility(
@@ -295,6 +274,28 @@ fun HomeFeedScreen(
                 }
             }
         }
+    }
+    }
+
+    if (showProfileSheet) {
+        ProfileBottomSheet(
+            authViewModel = authViewModel,
+            onDismiss = { showProfileSheet = false },
+            onHistoryItemClick = { barcode ->
+                showProfileSheet = false
+                onHistoryItemClick(barcode)
+            },
+            onFavoriteProductClick = { product ->
+                showProfileSheet = false
+                onProductSelected(product)
+            }
+        )
+    }
+
+    if (showAdminPanel && currentUser.isAdmin) {
+        AdminPanelBottomSheet(
+            onDismiss = { showAdminPanel = false }
+        )
     }
 }
 
