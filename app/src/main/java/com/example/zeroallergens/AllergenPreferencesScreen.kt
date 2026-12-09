@@ -90,7 +90,7 @@ fun AllergenPreferencesScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent
+                    containerColor = MaterialTheme.colorScheme.background
                 )
             )
         },
@@ -106,7 +106,7 @@ fun AllergenPreferencesScreen(
                 .padding(innerPadding)
                 .verticalScroll(scrollState)
                 .padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // Karta informacyjna
             ElevatedCard(
@@ -134,6 +134,34 @@ fun AllergenPreferencesScreen(
                         text = "Zaznacz składniki, których chcesz unikać. Skaner będzie automatycznie ostrzegać Cię przed ich obecnością oraz śladowymi ilościami.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f)
+                    )
+                }
+            }
+
+            // Wyraźny nagłówek podsumowania aktywnych alergenów
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Składniki do unikania",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer
+                ) {
+                    Text(
+                        text = "${selectedAllergens.size} / ${AllergenType.entries.size} aktywne",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                     )
                 }
             }
@@ -202,11 +230,11 @@ private fun AllergenCard(
     modifier: Modifier = Modifier
 ) {
     val activeColor = MaterialTheme.colorScheme.primary
-    val activeBgColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.22f)
+    val activeBgColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
 
     // Płynne, nienachalne animacje koloru (200 ms)
     val animatedBorderColor by animateColorAsState(
-        targetValue = if (isChecked) activeColor.copy(alpha = 0.65f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+        targetValue = if (isChecked) activeColor else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
         animationSpec = tween(durationMillis = 200),
         label = "borderColor"
     )
@@ -228,7 +256,7 @@ private fun AllergenCard(
             .bounceClick(minScale = 0.98f),
         shape = RoundedCornerShape(16.dp),
         border = BorderStroke(
-            width = if (isChecked) 1.5.dp else 1.dp,
+            width = if (isChecked) 2.dp else 1.dp,
             color = animatedBorderColor
         ),
         colors = CardDefaults.outlinedCardColors(

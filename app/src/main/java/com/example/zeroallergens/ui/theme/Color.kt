@@ -1,7 +1,5 @@
 package com.example.zeroallergens.ui.theme
 
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
 
 val Purple80 = Color(0xFFD0BCFF)
@@ -17,10 +15,14 @@ val BrandGreenLight = Color(0xFF1E6F5C)
 val BrandGreenDark = Color(0xFF289672)
 
 /**
- * Semantyczne kolory statusów alergenów dla motywu jasnego i ciemnego.
- * Zapewnia spójność kolorystyczną w całej aplikacji dla stanów Bezpieczny, Ostrzeżenie i Wykryty Alergen.
+ * Semantyczne kolory statusów alergenów i akcentów dla motywu jasnego i ciemnego.
+ * Zdefiniowane centralnie, aby unikać wpisywania kolorów na sztywno w ekranach UI.
  */
 data class AllergenStatusColors(
+    val brandAccent: Color,
+    val favoriteActive: Color,
+    val adminAccent: Color,
+
     val safeBg: Color,
     val safeBorder: Color,
     val safeText: Color,
@@ -43,6 +45,10 @@ data class AllergenStatusColors(
 )
 
 val LightAllergenStatusColors = AllergenStatusColors(
+    brandAccent = Color(0xFFD84315),
+    favoriteActive = Color(0xFFE53935),
+    adminAccent = Color(0xFF1A237E),
+
     safeBg = Color(0xFFE8F5E9),
     safeBorder = Color(0xFFA5D6A7),
     safeText = Color(0xFF1B5E20),
@@ -65,6 +71,10 @@ val LightAllergenStatusColors = AllergenStatusColors(
 )
 
 val DarkAllergenStatusColors = AllergenStatusColors(
+    brandAccent = Color(0xFFFF7043),
+    favoriteActive = Color(0xFFEF5350),
+    adminAccent = Color(0xFF9FA8DA),
+
     safeBg = Color(0xFF1B382B),
     safeBorder = Color(0xFF2E694E),
     safeText = Color(0xFFA5D6A7),

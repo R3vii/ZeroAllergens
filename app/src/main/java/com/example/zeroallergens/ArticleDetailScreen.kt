@@ -88,7 +88,7 @@ fun ArticleDetailScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent
+                    containerColor = MaterialTheme.colorScheme.background
                 )
             )
         },
@@ -100,14 +100,14 @@ fun ArticleDetailScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(scrollState)
-                .padding(horizontal = 20.dp, vertical = 12.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
             // Szerokie zdjęcie artykułu
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(210.dp)
-                    .clip(RoundedCornerShape(18.dp))
+                    .height(220.dp)
+                    .clip(RoundedCornerShape(20.dp))
                     .background(MaterialTheme.colorScheme.surfaceVariant)
             ) {
                 AsyncImage(
@@ -134,26 +134,19 @@ fun ArticleDetailScreen(
                     label = {
                         Text(
                             text = article.category.ifBlank { "Aktualności" },
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
-                            color = if (isWarningCategory) statusColors.warningText else MaterialTheme.colorScheme.primary
+                            color = if (isWarningCategory) statusColors.warningText else MaterialTheme.colorScheme.onPrimaryContainer
                         )
                     },
                     colors = AssistChipDefaults.assistChipColors(
                         containerColor = if (isWarningCategory) {
                             statusColors.warningBg
                         } else {
-                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
+                            MaterialTheme.colorScheme.primaryContainer
                         }
                     ),
-                    border = BorderStroke(
-                        width = 1.dp,
-                        color = if (isWarningCategory) {
-                            statusColors.warningBorder
-                        } else {
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
-                        }
-                    ),
+                    border = null,
                     shape = RoundedCornerShape(20.dp)
                 )
 
@@ -171,7 +164,7 @@ fun ArticleDetailScreen(
             // Tytuł
             Text(
                 text = article.title,
-                style = MaterialTheme.typography.headlineSmall,
+                style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground
             )
@@ -183,28 +176,30 @@ fun ArticleDetailScreen(
             // Pełna treść artykułu
             Text(
                 text = article.content.ifBlank { article.summary },
-                style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 25.sp),
+                style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 26.sp),
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.9f)
             )
 
             // Sekcja „Powiązane produkty”
             if (article.relatedProducts.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(28.dp))
+                Spacer(modifier = Modifier.height(24.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                Spacer(modifier = Modifier.height(20.dp))
                 Text(
                     text = "Powiązane produkty",
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = "Kliknij produkt, aby sprawdzić jego skład pod kątem Twoich alergenów",
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     article.relatedProducts.forEach { related ->
                         RelatedProductCard(
                             item = related,

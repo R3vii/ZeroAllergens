@@ -120,14 +120,16 @@ fun HomeScreen(
     var showAdminPanel by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
+    val statusColors = AllergenTheme.statusColors
+
     Scaffold(
         snackbarHost = {
             SnackbarHost(hostState = snackbarHostState) { data ->
                 Snackbar(
                     snackbarData = data,
-                    containerColor = Color(0xFF2E7D32),
-                    contentColor = Color.White,
-                    shape = RoundedCornerShape(10.dp)
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    shape = RoundedCornerShape(12.dp)
                 )
             }
         },
@@ -139,25 +141,25 @@ fun HomeScreen(
                     ) {
                         Surface(
                             shape = CircleShape,
-                            color = Color(0xFF2E7D32),
-                            modifier = Modifier.size(34.dp)
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(36.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     painter = painterResource(id = R.drawable.ic_logo),
                                     contentDescription = "Logo ZeroAllergens",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(22.dp)
+                                    tint = MaterialTheme.colorScheme.onPrimary,
+                                    modifier = Modifier.size(20.dp)
                                 )
                             }
                         }
-                        Spacer(modifier = Modifier.width(10.dp))
+                        Spacer(modifier = Modifier.width(12.dp))
                         Text(
                             text = buildAnnotatedString {
-                                withStyle(SpanStyle(color = Color(0xFF2E7D32))) {
+                                withStyle(SpanStyle(color = MaterialTheme.colorScheme.primary)) {
                                     append("Zero")
                                 }
-                                withStyle(SpanStyle(color = Color(0xFFD84315))) {
+                                withStyle(SpanStyle(color = statusColors.brandAccent)) {
                                     append("Allergens")
                                 }
                             },
@@ -178,22 +180,22 @@ fun HomeScreen(
                             Icon(
                                 imageVector = Icons.Default.AdminPanelSettings,
                                 contentDescription = "Panel Administratora",
-                                tint = Color(0xFF1A237E),
-                                modifier = Modifier.size(26.dp)
+                                tint = statusColors.adminAccent,
+                                modifier = Modifier.size(24.dp)
                             )
                         }
                     }
                     // Przycisk Profilu
                     IconButton(
                         onClick = { showProfileSheet = true },
-                        modifier = Modifier.padding(end = 6.dp)
+                        modifier = Modifier.padding(end = 8.dp)
                     ) {
                         if (!currentUser?.photoUrl?.toString().isNullOrBlank()) {
                             AsyncImage(
                                 model = currentUser?.photoUrl,
                                 contentDescription = "Profil użytkownika",
                                 modifier = Modifier
-                                    .size(34.dp)
+                                    .size(32.dp)
                                     .clip(CircleShape),
                                 contentScale = ContentScale.Crop
                             )
@@ -201,7 +203,7 @@ fun HomeScreen(
                             Icon(
                                 imageVector = Icons.Default.AccountCircle,
                                 contentDescription = "Profil użytkownika",
-                                tint = Color(0xFF1E6F5C),
+                                tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(32.dp)
                             )
                         }
@@ -294,7 +296,7 @@ fun HomeScreen(
                     ) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(44.dp),
-                            color = Color(0xFF1E6F5C),
+                            color = MaterialTheme.colorScheme.primary,
                             strokeWidth = 4.dp
                         )
                         Spacer(modifier = Modifier.height(16.dp))
@@ -407,14 +409,14 @@ fun HomeScreen(
                         ) {
                             Surface(
                                 shape = CircleShape,
-                                color = Color(0xFFFFEBEE),
+                                color = statusColors.dangerBg,
                                 modifier = Modifier.size(52.dp)
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
                                         imageVector = Icons.Default.Warning,
                                         contentDescription = null,
-                                        tint = Color(0xFFC62828),
+                                        tint = statusColors.dangerIcon,
                                         modifier = Modifier.size(28.dp)
                                     )
                                 }
@@ -521,11 +523,11 @@ fun HomeScreen(
             Button(
                 onClick = onStartScanClick,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF1E6F5C),
-                    contentColor = Color.White
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
                 ),
-                shape = RoundedCornerShape(14.dp),
-                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp),
+                shape = RoundedCornerShape(16.dp),
+                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp)
@@ -617,14 +619,14 @@ private fun IngredientsSection(
         Text(
             text = "Skład:",
             style = MaterialTheme.typography.labelMedium,
-            color = Color(0xFF42474E),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontWeight = FontWeight.Medium
         )
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = "Brak informacji o składzie",
             style = MaterialTheme.typography.bodyMedium,
-            color = Color(0xFF9E9E9E)
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
         )
         return
     }
@@ -729,10 +731,10 @@ private fun IngredientsSection(
     Text(
         text = "Pełny skład:",
         style = MaterialTheme.typography.labelMedium,
-        color = Color(0xFF42474E),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         fontWeight = FontWeight.Medium
     )
-    Spacer(modifier = Modifier.height(6.dp))
+    Spacer(modifier = Modifier.height(8.dp))
 
     val annotatedIngredients by produceState(
         initialValue = buildAnnotatedString { append(ingredientsText) },
@@ -759,9 +761,9 @@ private fun IngredientsSection(
                                 highlightedRanges.add(range)
                                 addStyle(
                                     style = SpanStyle(
-                                        color = Color(0xFFE65100),
+                                        color = statusColors.warningText,
                                         fontWeight = FontWeight.Bold,
-                                        background = Color(0xFFFFE0B2)
+                                        background = statusColors.warningBg
                                     ),
                                     start = range.first,
                                     end = range.last + 1
@@ -784,9 +786,9 @@ private fun IngredientsSection(
                                 highlightedRanges.add(range)
                                 addStyle(
                                     style = SpanStyle(
-                                        color = Color(0xFFC62828),
+                                        color = statusColors.dangerText,
                                         fontWeight = FontWeight.Bold,
-                                        background = Color(0xFFFFEBEE)
+                                        background = statusColors.dangerBg
                                     ),
                                     start = range.first,
                                     end = range.last + 1
@@ -801,14 +803,13 @@ private fun IngredientsSection(
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.surfaceVariant,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
         modifier = Modifier.fillMaxWidth()
     ) {
         Text(
             text = annotatedIngredients,
             style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 22.sp),
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(14.dp)
+            modifier = Modifier.padding(16.dp)
         )
     }
 
@@ -959,6 +960,7 @@ fun ProductNotFoundCard(
     onAddProductClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val statusColors = AllergenTheme.statusColors
     ElevatedCard(
         modifier = modifier,
         shape = RoundedCornerShape(16.dp),
@@ -975,14 +977,14 @@ fun ProductNotFoundCard(
         ) {
             Surface(
                 shape = CircleShape,
-                color = Color(0xFFFFEBEE),
+                color = statusColors.dangerBg,
                 modifier = Modifier.size(52.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.Default.Warning,
                         contentDescription = null,
-                        tint = Color(0xFFC62828),
+                        tint = statusColors.dangerIcon,
                         modifier = Modifier.size(28.dp)
                     )
                 }
@@ -995,19 +997,19 @@ fun ProductNotFoundCard(
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center
             )
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = "Kod: $barcode",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(16.dp))
             OutlinedButton(
                 onClick = onAddProductClick,
                 colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = Color(0xFF1E6F5C)
+                    contentColor = MaterialTheme.colorScheme.primary
                 ),
-                border = BorderStroke(1.5.dp, Color(0xFF1E6F5C)),
+                border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary),
                 shape = RoundedCornerShape(12.dp),
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)
             ) {
@@ -1018,7 +1020,7 @@ fun ProductNotFoundCard(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "+ Dodaj ten produkt",
+                    text = "Dodaj ten produkt",
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp
                 )
@@ -1032,13 +1034,14 @@ fun OfflineWarningCard(
     barcode: String,
     modifier: Modifier = Modifier
 ) {
+    val statusColors = AllergenTheme.statusColors
     ElevatedCard(
         modifier = modifier,
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.elevatedCardColors(
-            containerColor = Color(0xFFFFFDE7)
+            containerColor = statusColors.warningBg
         ),
-        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 4.dp)
+        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 2.dp)
     ) {
         Column(
             modifier = Modifier
@@ -1048,38 +1051,38 @@ fun OfflineWarningCard(
         ) {
             Surface(
                 shape = CircleShape,
-                color = Color(0xFFF9A825).copy(alpha = 0.18f),
+                color = statusColors.warningIcon.copy(alpha = 0.16f),
                 modifier = Modifier.size(56.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.Default.WifiOff,
                         contentDescription = null,
-                        tint = Color(0xFFF57F17),
-                        modifier = Modifier.size(30.dp)
+                        tint = statusColors.warningIcon,
+                        modifier = Modifier.size(28.dp)
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(16.dp))
             Text(
                 text = "Brak połączenia z siecią",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF5D4037),
+                color = statusColors.warningText,
                 textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = "Tego produktu nie ma w pamięci telefonu. Połącz się z internetem, aby sprawdzić skład lub wysłać zgłoszenie.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color(0xFF795548),
+                color = statusColors.warningText.copy(alpha = 0.9f),
                 textAlign = TextAlign.Center
             )
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = "Kod: $barcode",
                 style = MaterialTheme.typography.labelMedium,
-                color = Color(0xFF795548).copy(alpha = 0.7f)
+                color = statusColors.warningText.copy(alpha = 0.75f)
             )
         }
     }

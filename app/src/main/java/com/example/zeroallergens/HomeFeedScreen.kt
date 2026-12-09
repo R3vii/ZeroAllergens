@@ -150,7 +150,7 @@ fun HomeFeedScreen(
                         withStyle(SpanStyle(color = MaterialTheme.colorScheme.primary)) {
                             append("Zero")
                         }
-                        withStyle(SpanStyle(color = Color(0xFFD84315))) {
+                        withStyle(SpanStyle(color = AllergenTheme.statusColors.brandAccent)) {
                             append("Allergens")
                         }
                     },
@@ -275,7 +275,7 @@ fun HomeFeedScreen(
                 }
             } else {
                 LazyColumn(
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
@@ -313,18 +313,18 @@ private fun NewsArticleCard(
             .animateContentSize(animationSpec = tween(220))
             .clickable { onClick() }
             .bounceClick(minScale = 0.985f),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.elevatedCardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
-        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 3.dp)
+        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 2.dp)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             // Szerokie zdjęcie na górze karty
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(175.dp)
+                    .height(184.dp)
                     .background(MaterialTheme.colorScheme.surfaceVariant)
             ) {
                 AsyncImage(
@@ -341,7 +341,7 @@ private fun NewsArticleCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp)
+                    .padding(20.dp)
             ) {
                 // Kategoria (AssistChip) + data publikacji
                 Row(
@@ -354,51 +354,44 @@ private fun NewsArticleCard(
                         label = {
                             Text(
                                 text = article.category.ifBlank { "Aktualności" },
-                                style = MaterialTheme.typography.labelSmall,
+                                style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold,
-                                color = if (isWarningCategory) statusColors.warningText else MaterialTheme.colorScheme.primary
+                                color = if (isWarningCategory) statusColors.warningText else MaterialTheme.colorScheme.onPrimaryContainer
                             )
                         },
                         colors = AssistChipDefaults.assistChipColors(
                             containerColor = if (isWarningCategory) {
                                 statusColors.warningBg
                             } else {
-                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
+                                MaterialTheme.colorScheme.primaryContainer
                             }
                         ),
-                        border = BorderStroke(
-                            width = 1.dp,
-                            color = if (isWarningCategory) {
-                                statusColors.warningBorder
-                            } else {
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
-                            }
-                        ),
+                        border = null,
                         shape = RoundedCornerShape(20.dp)
                     )
 
                     if (article.publishedAt.isNotBlank()) {
                         Text(
                             text = article.publishedAt,
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
-                // Pogrubiony tytuł
+                // Wyraźny, pogrubiony tytuł
                 Text(
                     text = article.title,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
 
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
                 // Krótki opis (summary)
                 Text(
@@ -409,18 +402,18 @@ private fun NewsArticleCard(
                     overflow = TextOverflow.Ellipsis
                 )
 
-                // Informacja o powiązanych produktach
+                // Sekcja powiązanych produktów
                 if (article.relatedProducts.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(16.dp))
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 9.dp),
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
@@ -432,20 +425,20 @@ private fun NewsArticleCard(
                                     imageVector = Icons.Default.QrCodeScanner,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(20.dp)
                                 )
                                 Text(
                                     text = formatRelatedProductsLabel(article.relatedProducts.size),
-                                    style = MaterialTheme.typography.labelMedium,
+                                    style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.primary
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer
                                 )
                             }
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.size(18.dp)
                             )
                         }
                     }

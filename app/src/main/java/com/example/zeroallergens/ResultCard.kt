@@ -20,6 +20,9 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -41,9 +44,10 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -68,6 +72,7 @@ import com.example.zeroallergens.ui.theme.AllergenTheme
  * Karta prezentująca szczegółowe wyniki skanowania produktu wraz ze statusem alergenów.
  * Posiada płynną, szybką animację pojawiania się (200-250 ms) oraz animację zmiany treści.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ResultCard(
     product: Product?,
@@ -131,10 +136,9 @@ fun ResultCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Surface(
-                            modifier = Modifier.size(96.dp),
-                            shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                            modifier = Modifier.size(88.dp),
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant
                         ) {
                             AsyncImage(
                                 model = product.imageUrl ?: product.effectiveImageUrl,
@@ -150,31 +154,12 @@ fun ResultCard(
                         Spacer(modifier = Modifier.width(16.dp))
 
                         Column(modifier = Modifier.weight(1f)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.Top,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(
-                                    text = product.productName ?: product.product_name ?: "Brak nazwy",
-                                    style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                if (onToggleFavorite != null) {
-                                    IconButton(
-                                        onClick = onToggleFavorite,
-                                        modifier = Modifier.size(36.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                                            contentDescription = if (isFavorite) "Usuń z ulubionych" else "Dodaj do ulubionych",
-                                            tint = if (isFavorite) Color(0xFFE53935) else MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                }
-                            }
+                            Text(
+                                text = product.productName ?: product.product_name ?: "Brak nazwy",
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
                             if (!product.brands.isNullOrBlank()) {
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
@@ -189,7 +174,7 @@ fun ResultCard(
                                     onClick = { },
                                     label = {
                                         Text(
-                                            text = "✓ Zweryfikowany",
+                                            text = "Zweryfikowany",
                                             fontWeight = FontWeight.SemiBold,
                                             color = statusColors.safeText
                                         )
@@ -205,7 +190,7 @@ fun ResultCard(
                                     colors = AssistChipDefaults.assistChipColors(
                                         containerColor = statusColors.safeBg
                                     ),
-                                    border = BorderStroke(1.dp, statusColors.safeBorder),
+                                    border = null,
                                     shape = RoundedCornerShape(20.dp)
                                 )
                             } else if (product.isUserPending) {
@@ -214,7 +199,7 @@ fun ResultCard(
                                     onClick = { },
                                     label = {
                                         Text(
-                                            text = "⏳ Oczekuje na weryfikację",
+                                            text = "Oczekuje na weryfikację",
                                             fontWeight = FontWeight.SemiBold,
                                             color = statusColors.warningText
                                         )
@@ -222,14 +207,51 @@ fun ResultCard(
                                     colors = AssistChipDefaults.assistChipColors(
                                         containerColor = statusColors.warningBg
                                     ),
-                                    border = BorderStroke(1.dp, statusColors.warningBorder),
+                                    border = null,
                                     shape = RoundedCornerShape(20.dp)
                                 )
                             }
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(18.dp))
+                    // Wyraźny przycisk akcji Ulubione (Material 3 FilledTonalButton)
+                    if (onToggleFavorite != null) {
+                        Spacer(modifier = Modifier.height(16.dp))
+                        FilledTonalButton(
+                            onClick = onToggleFavorite,
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.filledTonalButtonColors(
+                                containerColor = if (isFavorite) {
+                                    statusColors.dangerBg
+                                } else {
+                                    MaterialTheme.colorScheme.secondaryContainer
+                                },
+                                contentColor = if (isFavorite) {
+                                    statusColors.favoriteActive
+                                } else {
+                                    MaterialTheme.colorScheme.onSecondaryContainer
+                                }
+                            ),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(
+                                imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = if (isFavorite) "Zapisano w ulubionych" else "Dodaj do ulubionych",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    Spacer(modifier = Modifier.height(16.dp))
 
                     // --- 2. Duży Baner Statusu Alergenów z płynną zmianą i pulsującą ikoną ---
                     AnimatedContent(
@@ -242,12 +264,13 @@ fun ResultCard(
                         GlutenBanner(status = targetStatus)
                     }
 
-                    // Kafelki wykrytych alergenów
+                    // Kafelki wykrytych alergenów (FlowRow dla poprawnego zawijania)
                     if (glutenStatus is GlutenStatus.Dangerous && glutenStatus.detectedAllergens.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Row(
+                        Spacer(modifier = Modifier.height(12.dp))
+                        FlowRow(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             glutenStatus.detectedAllergens.forEach { allergen ->
                                 Surface(
@@ -260,16 +283,17 @@ fun ResultCard(
                                         style = MaterialTheme.typography.labelSmall,
                                         color = statusColors.dangerText,
                                         fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                     )
                                 }
                             }
                         }
                     } else if (glutenStatus is GlutenStatus.MayContain && glutenStatus.mayContainAllergens.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Row(
+                        Spacer(modifier = Modifier.height(12.dp))
+                        FlowRow(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             glutenStatus.mayContainAllergens.forEach { allergen ->
                                 Surface(
@@ -282,19 +306,21 @@ fun ResultCard(
                                         style = MaterialTheme.typography.labelSmall,
                                         color = statusColors.warningText,
                                         fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                     )
                                 }
                             }
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(18.dp))
+                    Spacer(modifier = Modifier.height(16.dp))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    Spacer(modifier = Modifier.height(16.dp))
 
                     // --- 3. Sekcja Alergenów & Składu ---
                     ingredientsContent(product, glutenStatus)
 
-                    Spacer(modifier = Modifier.height(18.dp))
+                    Spacer(modifier = Modifier.height(16.dp))
 
                     // --- 4. Stopka: Kod kreskowy i źródło danych ---
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
