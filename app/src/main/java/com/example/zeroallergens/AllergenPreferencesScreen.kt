@@ -56,6 +56,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
@@ -70,13 +72,14 @@ fun AllergenPreferencesScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val scrollState = rememberScrollState()
+    val context = LocalContext.current
 
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        text = "Moje alergeny",
+                        text = stringResource(R.string.settings_my_allergens),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
@@ -85,7 +88,7 @@ fun AllergenPreferencesScreen(
                     IconButton(onClick = onBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Powrót"
+                            contentDescription = stringResource(R.string.cd_back)
                         )
                     }
                 },
@@ -131,7 +134,7 @@ fun AllergenPreferencesScreen(
                         modifier = Modifier.size(26.dp)
                     )
                     Text(
-                        text = "Zaznacz składniki, których chcesz unikać. Skaner będzie automatycznie ostrzegać Cię przed ich obecnością oraz śladowymi ilościami.",
+                        text = stringResource(R.string.allergens_info_banner),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f)
                     )
@@ -147,7 +150,7 @@ fun AllergenPreferencesScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Składniki do unikania",
+                    text = stringResource(R.string.allergens_list_header),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
@@ -157,7 +160,7 @@ fun AllergenPreferencesScreen(
                     color = MaterialTheme.colorScheme.primaryContainer
                 ) {
                     Text(
-                        text = "${selectedAllergens.size} / ${AllergenType.entries.size} aktywne",
+                        text = stringResource(R.string.allergens_count_format, selectedAllergens.size, AllergenType.entries.size),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -178,7 +181,7 @@ fun AllergenPreferencesScreen(
                         if (!success) {
                             scope.launch {
                                 snackbarHostState.showSnackbar(
-                                    message = "Musisz mieć wybrany co najmniej jeden alergen",
+                                    message = context.getString(R.string.allergens_min_one_warning),
                                     withDismissAction = true
                                 )
                             }
@@ -199,7 +202,7 @@ fun AllergenPreferencesScreen(
                     val toRemove = current.filter { it != AllergenType.GLUTEN }
                     toRemove.forEach { AllergenPreferences.toggleAllergen(it) }
                     scope.launch {
-                        snackbarHostState.showSnackbar("Przywrócono domyślne ustawienia (tylko Gluten)")
+                        snackbarHostState.showSnackbar(context.getString(R.string.allergens_reset_confirmation))
                     }
                 },
                 shape = RoundedCornerShape(12.dp),
@@ -212,7 +215,7 @@ fun AllergenPreferencesScreen(
                     .bounceClick()
             ) {
                 Text(
-                    text = "Przywróć domyślne (tylko Gluten)",
+                    text = stringResource(R.string.allergens_reset_default),
                     style = MaterialTheme.typography.labelLarge
                 )
             }
@@ -299,7 +302,7 @@ private fun AllergenCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
-                        text = allergen.displayName,
+                        text = stringResource(allergen.displayNameRes),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = if (isChecked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
@@ -319,7 +322,7 @@ private fun AllergenCard(
                 }
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = allergen.exampleIngredients,
+                    text = stringResource(allergen.exampleIngredientsRes),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

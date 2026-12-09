@@ -89,6 +89,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -187,7 +188,7 @@ fun ProfileBottomSheet(
                     Spacer(modifier = Modifier.height(16.dp))
 
                     Text(
-                        text = "Zaloguj się do ZeroAllergens",
+                        text = stringResource(R.string.profile_login_title),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
@@ -197,7 +198,7 @@ fun ProfileBottomSheet(
                     Spacer(modifier = Modifier.height(8.dp))
 
                     Text(
-                        text = "Zaloguj się przez konto Google, aby móc zgłaszać nowe produkty do bazy, śledzić status ich weryfikacji i współtworzyć społeczność bezpiecznego jedzenia.",
+                        text = stringResource(R.string.profile_login_desc),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -253,7 +254,7 @@ fun ProfileBottomSheet(
                                 )
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Text(
-                                    text = "Zaloguj się przez Google",
+                                    text = stringResource(R.string.profile_login_google),
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 16.sp
                                 )
@@ -264,8 +265,8 @@ fun ProfileBottomSheet(
                     Spacer(modifier = Modifier.height(18.dp))
 
                     ProfileNavCard(
-                        title = "Ulubione produkty",
-                        subtitle = "Zapisane lokalnie produkty (działają offline)",
+                        title = stringResource(R.string.profile_favorites_title),
+                        subtitle = stringResource(R.string.profile_favorites_subtitle),
                         icon = Icons.Default.Favorite,
                         badgeCount = favorites.size,
                         onClick = { showLoggedOutFavorites = true }
@@ -405,7 +406,7 @@ private fun ProfileMainContent(
             Spacer(modifier = Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = user.displayName ?: "Użytkownik",
+                    text = user.displayName ?: stringResource(R.string.profile_user_default),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -431,12 +432,12 @@ private fun ProfileMainContent(
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.Logout,
-                    contentDescription = "Wyloguj się",
+                    contentDescription = stringResource(R.string.profile_logout),
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "Wyloguj",
+                    text = stringResource(R.string.profile_logout),
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 13.sp
                 )
@@ -449,8 +450,8 @@ private fun ProfileMainContent(
 
         // ---- Kafelki nawigacyjne ----
         ProfileNavCard(
-            title = "Ulubione produkty",
-            subtitle = "Zapisane produkty (dostępne także offline)",
+            title = stringResource(R.string.profile_favorites_title),
+            subtitle = stringResource(R.string.profile_favorites_subtitle),
             icon = Icons.Default.Favorite,
             badgeCount = favoritesCount,
             onClick = onNavigateToFavorites
@@ -459,8 +460,8 @@ private fun ProfileMainContent(
         Spacer(modifier = Modifier.height(14.dp))
 
         ProfileNavCard(
-            title = "Moja historia skanowania",
-            subtitle = "Przeglądaj wcześniej sprawdzane produkty",
+            title = stringResource(R.string.profile_history_title),
+            subtitle = stringResource(R.string.profile_history_subtitle),
             icon = Icons.Default.History,
             badgeCount = scanHistoryCount,
             onClick = onNavigateToHistory
@@ -469,8 +470,8 @@ private fun ProfileMainContent(
         Spacer(modifier = Modifier.height(14.dp))
 
         ProfileNavCard(
-            title = "Moje zgłoszone produkty",
-            subtitle = "Sprawdź statusy weryfikacji",
+            title = stringResource(R.string.profile_submissions_title),
+            subtitle = stringResource(R.string.profile_submissions_subtitle),
             icon = Icons.AutoMirrored.Filled.Assignment,
             badgeCount = submissionsCount,
             onClick = onNavigateToSubmissions
@@ -1088,13 +1089,13 @@ private fun ProfileFavoritesContent(
             IconButton(onClick = onBack) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Wróć do profilu",
+                    contentDescription = stringResource(R.string.cd_back),
                     tint = MaterialTheme.colorScheme.onSurface
                 )
             }
             Spacer(modifier = Modifier.width(4.dp))
             Text(
-                text = "Ulubione produkty",
+                text = stringResource(R.string.profile_favorites_title),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -1143,14 +1144,14 @@ private fun ProfileFavoritesContent(
                     }
                     Spacer(modifier = Modifier.height(14.dp))
                     Text(
-                        text = "Brak ulubionych produktów",
+                        text = stringResource(R.string.profile_favorites_empty_title),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "Kliknij ikonę serca na karcie produktu, aby zapisać go na później i mieć do niego szybki dostęp także offline.",
+                        text = stringResource(R.string.profile_favorites_empty_desc),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
@@ -1263,7 +1264,7 @@ private fun FavoriteProductCard(
             IconButton(onClick = onRemoveClick) {
                 Icon(
                     imageVector = Icons.Default.DeleteOutline,
-                    contentDescription = "Usuń z ulubionych",
+                    contentDescription = stringResource(R.string.profile_remove_favorite_cd),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }

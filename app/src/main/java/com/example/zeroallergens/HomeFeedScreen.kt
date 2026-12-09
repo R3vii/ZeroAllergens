@@ -66,6 +66,8 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -77,11 +79,16 @@ import com.example.zeroallergens.ui.theme.AllergenTheme
 import com.example.zeroallergens.ui.theme.PoppinsFont
 import kotlinx.coroutines.launch
 
+private data class FeedCategoryOption(
+    val key: String,
+    val labelRes: Int
+)
+
 private val FEED_CATEGORIES = listOf(
-    "Wszystkie",
-    "Poradnik zakupowy",
-    "Ostrzeżenia",
-    "Nowości"
+    FeedCategoryOption("Wszystkie", R.string.feed_cat_all),
+    FeedCategoryOption("Poradnik zakupowy", R.string.feed_cat_guide),
+    FeedCategoryOption("Ostrzeżenia", R.string.feed_cat_warnings),
+    FeedCategoryOption("Nowości", R.string.feed_cat_news)
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -129,7 +136,7 @@ fun HomeFeedScreen(
     Scaffold(
         topBar = {
             ZeroAllergensTopBar(
-                subtitle = "Aktualności i poradniki",
+                subtitle = stringResource(R.string.subtitle_feed),
                 currentUser = currentUser,
                 onAccountClick = { showProfileSheet = true },
                 onAdminClick = { showAdminPanel = true }
@@ -173,7 +180,7 @@ fun HomeFeedScreen(
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
-                        text = "Tryb offline — wyświetlam zapisane wpisy",
+                        text = stringResource(R.string.offline_feed_banner),
                         style = MaterialTheme.typography.labelMedium,
                         color = statusColors.warningText,
                         fontWeight = FontWeight.Medium
@@ -192,16 +199,16 @@ fun HomeFeedScreen(
         ) {
             items(
                 items = FEED_CATEGORIES,
-                key = { it },
+                key = { it.key },
                 contentType = { "category_chip" }
             ) { category ->
-                val isSelected = selectedCategory == category
+                val isSelected = selectedCategory == category.key
                 FilterChip(
                     selected = isSelected,
-                    onClick = { selectedCategory = category },
+                    onClick = { selectedCategory = category.key },
                     label = {
                         Text(
-                            text = category,
+                            text = stringResource(category.labelRes),
                             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
                         )
                     },
@@ -246,7 +253,7 @@ fun HomeFeedScreen(
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
-                            text = "Brak wpisów w tej kategorii",
+                            text = stringResource(R.string.feed_empty_category),
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -429,7 +436,11 @@ private fun NewsArticleCard(
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Text(
-                                    text = formatRelatedProductsLabel(article.relatedProducts.size),
+                                    text = pluralStringResource(
+                                        R.plurals.related_products_check,
+                                        article.relatedProducts.size,
+                                        article.relatedProducts.size
+                                    ),
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.onSecondaryContainer

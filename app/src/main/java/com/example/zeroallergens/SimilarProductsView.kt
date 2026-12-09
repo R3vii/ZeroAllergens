@@ -64,6 +64,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -71,6 +72,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.example.zeroallergens.ui.theme.AllergenTheme
 
 /**
  * Karta pojedynczego podobnego produktu.
@@ -194,18 +196,20 @@ fun SimilarProductCard(
  */
 @Composable
 fun GlutenMiniBadge(glutenStatus: GlutenStatus) {
+    val statusColors = AllergenTheme.statusColors
     val (bgColor, textColor, text) = when (glutenStatus) {
-        is GlutenStatus.Safe -> Triple(Color(0xFFE8F5E9), Color(0xFF2E7D32), "Bezpieczny")
+        is GlutenStatus.Safe -> Triple(statusColors.safeBg, statusColors.safeText, stringResource(R.string.badge_safe))
         is GlutenStatus.Dangerous -> {
+            val names = glutenStatus.detectedAllergens.map { stringResource(it.displayNameRes) }.joinToString(", ")
             val label = if (glutenStatus.detectedAllergens.size == 1 && glutenStatus.detectedAllergens.first() == AllergenType.GLUTEN) {
-                "Zawiera gluten"
+                stringResource(R.string.badge_contains_gluten)
             } else {
-                "Zawiera alergeny"
+                stringResource(R.string.badge_contains_format, names)
             }
-            Triple(Color(0xFFFFEBEE), Color(0xFFC62828), label)
+            Triple(statusColors.dangerBg, statusColors.dangerText, label)
         }
-        is GlutenStatus.MayContain -> Triple(Color(0xFFFFF3E0), Color(0xFFE65100), "Może zawierać")
-        is GlutenStatus.Unknown -> Triple(Color(0xFFEEEEEE), Color(0xFF616161), "Nieznany")
+        is GlutenStatus.MayContain -> Triple(statusColors.warningBg, statusColors.warningText, stringResource(R.string.badge_may_contain))
+        is GlutenStatus.Unknown -> Triple(statusColors.unknownBg, statusColors.unknownText, stringResource(R.string.badge_unknown))
     }
 
     Surface(

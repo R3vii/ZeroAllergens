@@ -25,9 +25,14 @@ object AllergenChecker {
         "słód jęczmienny", "ekstrakt słodowy", "ocet słodowy",
         "sos sojowy", "zakwas z mąki zawierającej gluten", "prażona cebulka",
         "panierka", "potrawy panierowane", "seitan",
-        // Inne
+        // Inne (PL)
         "komunikanty z mąki pszennej", "opłatki świąteczne", "zwykły proszek do pieczenia",
-        "kawa zbożowa", "kakao owsiane", "napoje słodzone słodem jęczmiennym", "piwo"
+        "kawa zbożowa", "kakao owsiane", "napoje słodzone słodem jęczmiennym", "piwo",
+        // EN gluten keywords
+        "wheat", "rye", "barley", "oats", "oat", "spelt", "malt", "triticale",
+        "wheat flour", "rye flour", "barley flour", "barley malt", "malt extract",
+        "malt vinegar", "wheat starch", "wheat protein", "breadcrumbs", "couscous",
+        "oatmeal", "rolled oats", "wheat bran"
     )
 
     /**
@@ -113,7 +118,13 @@ object AllergenChecker {
         "ocet słodowy" to "Ocet słodowy jest wytwarzany ze słodu jęczmiennego — zawiera gluten.",
         "seitan"    to "Seitan to czysty gluten pszenny — najwyższe ryzyko dla osób z celiakią.",
         "kawa zbożowa" to "Kawa zbożowa zazwyczaj zawiera jęczmień lub żyto — zawiera gluten.",
-        "piwo"      to "Piwo jest warzone z jęczmienia — zawiera gluten."
+        "piwo"      to "Piwo jest warzone z jęczmienia — zawiera gluten.",
+        "wheat"     to "Wheat is a gluten-containing cereal.",
+        "barley"    to "Barley is a gluten-containing cereal.",
+        "rye"       to "Rye is a gluten-containing cereal.",
+        "oats"      to "Regular oats may contain gluten due to cross-contamination unless certified gluten-free.",
+        "spelt"     to "Spelt is an ancient wheat variety and contains gluten.",
+        "malt"      to "Malt is usually derived from barley and contains gluten."
     )
 
     val UNCERTAIN_EXPLANATIONS: Map<String, String> = mapOf(

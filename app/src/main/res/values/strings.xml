@@ -1,5 +1,172 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">ZeroAllergens</string>
     <!-- Web Client ID dla Google Sign-In (Credential Manager). W razie potrzeby podmień na Client ID z konsoli Google Cloud / Firebase -->
     <string name="default_web_client_id">425511254235-apps.googleusercontent.com</string>
+
+    <!-- Nawigacja dolna i TopBar -->
+    <string name="nav_home">Główna</string>
+    <string name="nav_scanner">Skaner</string>
+    <string name="nav_settings">Ustawienia</string>
+    <string name="subtitle_feed">Aktualności i poradniki</string>
+    <string name="subtitle_scanner">Skaner</string>
+    <string name="cd_logo">Logo ZeroAllergens</string>
+    <string name="cd_account">Konto</string>
+    <string name="cd_admin_panel">Panel Administratora</string>
+    <string name="cd_back">Powrót</string>
+
+    <!-- Ekran Główna (Feed) i Szczegóły artykułu -->
+    <string name="offline_feed_banner">Tryb offline — wyświetlam zapisane wpisy</string>
+    <string name="feed_empty_category">Brak wpisów w tej kategorii</string>
+    <string name="feed_cat_all">Wszystkie</string>
+    <string name="feed_cat_guide">Poradnik zakupowy</string>
+    <string name="feed_cat_warnings">Ostrzeżenia</string>
+    <string name="feed_cat_news">Nowości</string>
+    <string name="article_default_title">Artykuł</string>
+    <string name="article_default_category">Aktualności</string>
+    <string name="article_related_products">Powiązane produkty</string>
+    <string name="article_related_products_subtitle">Kliknij produkt, aby sprawdzić jego skład pod kątem Twoich alergenów</string>
+    <string name="article_check_product_cd">Sprawdź produkt</string>
+    <plurals name="related_products_check">
+        <item quantity="one">Sprawdź %d produkt</item>
+        <item quantity="few">Sprawdź %d produkty</item>
+        <item quantity="many">Sprawdź %d produktów</item>
+        <item quantity="other">Sprawdź %d produktów</item>
+    </plurals>
+
+    <!-- Ekran Skanera (HomeScreen) -->
+    <string name="home_headline">Sprawdź bezpieczeństwo produktu</string>
+    <string name="home_subheadline">Zeskanuj kod kreskowy produktu, aby błyskawicznie sprawdzić go pod kątem wybranych alergenów.</string>
+    <string name="home_loading_product">Pobieranie danych z internetu...</string>
+    <string name="home_code_format">Kod: %1$s</string>
+    <string name="home_last_scanned">Ostatnio zeskanowany produkt:</string>
+    <string name="home_scan_product">Skanuj produkt</string>
+    <string name="home_scan_next">Skanuj kolejny produkt</string>
+    <string name="home_login_to_submit">Zaloguj się przez Google, aby zgłosić nowy produkt.</string>
+    <string name="home_submission_sent">Dziękujemy! Zgłoszenie zostało przesłane i czeka na sprawdzenie przez administratora.</string>
+    <string name="home_ingredients_label">Skład:</string>
+    <string name="home_ingredients_missing">Brak informacji o składzie</string>
+    <string name="home_detected_sources_label">Wykryte alergeny i potencjalne źródła:</string>
+    <string name="home_full_ingredients_label">Pełny skład:</string>
+    <string name="home_ingredient_details">Szczegóły składnika</string>
+    <string name="home_not_found_title">Nie znaleziono produktu w bazie</string>
+    <string name="home_add_product_btn">Dodaj ten produkt</string>
+    <string name="home_offline_title">Brak połączenia z siecią</string>
+    <string name="home_offline_desc">Tego produktu nie ma w pamięci telefonu. Połącz się z internetem, aby sprawdzić skład lub wysłać zgłoszenie.</string>
+
+    <!-- Karta wyniku produktu (ResultCard) -->
+    <string name="product_no_name">Brak nazwy</string>
+    <string name="product_verified">Zweryfikowany</string>
+    <string name="product_pending">Oczekuje na weryfikację</string>
+    <string name="product_add_favorite">Dodaj do ulubionych</string>
+    <string name="product_in_favorites">Zapisano w ulubionych</string>
+    <string name="snackbar_added_favorite">Dodano do ulubionych</string>
+    <string name="snackbar_removed_favorite">Usunięto z ulubionych</string>
+    <string name="product_source_format">Źródło: %1$s</string>
+    <string name="banner_safe_title">BEZPIECZNY DLA CIEBIE</string>
+    <string name="banner_safe_subtitle">Brak wykrytych alergenów z Twojej listy</string>
+    <string name="banner_danger_gluten_title">ZAWIERA GLUTEN!</string>
+    <string name="banner_danger_allergens_title">ZAWIERA WYBRANE ALERGENY!</string>
+    <string name="banner_danger_subtitle">Wykryto: %1$s</string>
+    <string name="banner_warning_gluten_title">MOŻE ZAWIERAĆ GLUTEN</string>
+    <string name="banner_warning_traces_title">RYZYKO ŚLADOWYCH ILOŚCI</string>
+    <string name="banner_warning_subtitle">Może zawierać: %1$s</string>
+    <string name="banner_unknown_title">BRAK DANYCH O SKŁADZIE</string>
+    <string name="chip_detected_format">%1$s Wykryto: %2$s</string>
+    <string name="chip_may_contain_format">%1$s Może zawierać: %2$s</string>
+
+    <!-- Statusy skrócone (lista ulubionych / podobnych) -->
+    <string name="badge_safe">Bezpieczny</string>
+    <string name="badge_contains_format">Zawiera: %1$s</string>
+    <string name="badge_contains_gluten">Zawiera gluten</string>
+    <string name="badge_may_contain">Może zawierać</string>
+    <string name="badge_unknown">Nieznany</string>
+
+    <!-- Ekran kamery (CameraScreen) -->
+    <string name="camera_aim_hint">Skieruj aparat na kod kreskowy</string>
+    <string name="camera_manual_input">Wpisz kod ręcznie</string>
+    <string name="camera_scanned_title">Zeskanowano kod produktu</string>
+    <string name="camera_scanned_subtitle">Numer kodu kreskowego:</string>
+    <string name="camera_scan_another">Skanuj kolejny</string>
+    <string name="camera_done">Gotowe</string>
+    <string name="camera_manual_dialog_title">Wpisz kod kreskowy</string>
+    <string name="camera_manual_dialog_label">Kod EAN (np. 5901234567890)</string>
+    <string name="camera_confirm">Zatwierdź</string>
+    <string name="camera_cancel">Anuluj</string>
+    <string name="camera_permission_rationale">Aplikacja potrzebuje dostępu do aparatu, aby skanować kody kreskowe produktów.</string>
+    <string name="camera_grant_permission">Zezwól na aparat</string>
+    <string name="camera_torch_on">Włącz latarkę</string>
+    <string name="camera_torch_off">Wyłącz latarkę</string>
+
+    <!-- Ustawienia i Preferencje alergenów -->
+    <string name="settings_title">Ustawienia</string>
+    <string name="settings_section_allergens">Preferencje alergenów</string>
+    <string name="settings_my_allergens">Moje alergeny</string>
+    <string name="settings_active_count_format">%1$d aktywne</string>
+    <string name="settings_active_list_format">Aktywne: %1$s</string>
+    <string name="settings_no_allergens">Brak wybranych alergenów</string>
+    <string name="settings_section_appearance">Wygląd</string>
+    <string name="settings_dark_theme">Motyw ciemny</string>
+    <string name="settings_enabled">Włączony</string>
+    <string name="settings_disabled">Wyłączony</string>
+    <string name="settings_section_language">Język</string>
+    <string name="settings_language_title">Język aplikacji</string>
+    <string name="settings_language_system">Domyślny systemowy</string>
+    <string name="settings_language_pl">Polski</string>
+    <string name="settings_language_en">English</string>
+    <string name="settings_section_about">O aplikacji</string>
+    <string name="settings_app_version">Wersja aplikacji</string>
+    <string name="settings_contact_support">Kontakt i wsparcie</string>
+    <string name="settings_about_desc">Aplikacja pomagająca w bezpiecznym doborze produktów bez alergenów.</string>
+
+    <string name="allergens_info_banner">Zaznacz składniki, których chcesz unikać. Skaner będzie automatycznie ostrzegać Cię przed ich obecnością oraz śladowymi ilościami.</string>
+    <string name="allergens_list_header">Składniki do unikania</string>
+    <string name="allergens_count_format">%1$d / %2$d aktywne</string>
+    <string name="allergens_min_one_warning">Musisz mieć wybrany co najmniej jeden alergen</string>
+    <string name="allergens_reset_default">Przywróć domyślne (tylko Gluten)</string>
+    <string name="allergens_reset_confirmation">Przywrócono domyślne ustawienia (tylko Gluten)</string>
+
+    <!-- Konto / Profil / Ulubione -->
+    <string name="profile_login_title">Zaloguj się do ZeroAllergens</string>
+    <string name="profile_login_desc">Zaloguj się przez konto Google, aby móc zgłaszać nowe produkty do bazy, śledzić status ich weryfikacji i współtworzyć społeczność bezpiecznego jedzenia.</string>
+    <string name="profile_login_google">Zaloguj się przez Google</string>
+    <string name="profile_logout">Wyloguj</string>
+    <string name="profile_user_default">Użytkownik</string>
+    <string name="profile_favorites_title">Ulubione produkty</string>
+    <string name="profile_favorites_subtitle">Zapisane produkty (dostępne także offline)</string>
+    <string name="profile_history_title">Moja historia skanowania</string>
+    <string name="profile_history_subtitle">Przeglądaj wcześniej sprawdzane produkty</string>
+    <string name="profile_submissions_title">Moje zgłoszone produkty</string>
+    <string name="profile_submissions_subtitle">Sprawdź statusy weryfikacji</string>
+    <string name="profile_favorites_empty_title">Brak ulubionych produktów</string>
+    <string name="profile_favorites_empty_desc">Kliknij przycisk ulubionych na karcie produktu, aby zapisać go na później i mieć do niego szybki dostęp także offline.</string>
+    <string name="profile_remove_favorite_cd">Usuń z ulubionych</string>
+
+    <!-- Nazwy i opisy alergenów -->
+    <string name="allergen_gluten_name">Gluten</string>
+    <string name="allergen_gluten_examples">pszenica, żyto, jęczmień, owies, orkisz, słód, gluten</string>
+    <string name="allergen_lactose_name">Laktoza i mleko</string>
+    <string name="allergen_lactose_examples">mleko, laktoza, serwatka, śmietana, masło, kazeina, jogurt</string>
+    <string name="allergen_nuts_name">Orzechy i arachidy</string>
+    <string name="allergen_nuts_examples">orzechy, migdały, laskowe, włoskie, nerkowca, pistacje, fistaszki</string>
+    <string name="allergen_soy_name">Soja</string>
+    <string name="allergen_soy_examples">soja, lecytyna sojowa, białko sojowe, tofu</string>
+    <string name="allergen_eggs_name">Jaja</string>
+    <string name="allergen_eggs_examples">jaja, jajko, białko jaja, żółtko, albumina</string>
+    <string name="allergen_sesame_name">Sezam</string>
+    <string name="allergen_sesame_examples">sezam, nasiona sezamu, olej sezamowy, tahini</string>
+    <string name="allergen_mustard_name">Gorczyca</string>
+    <string name="allergen_mustard_examples">gorczyca, musztarda, ziarna gorczycy</string>
+    <string name="allergen_celery_name">Seler</string>
+    <string name="allergen_celery_examples">seler, seler naciowy, sól selerowa</string>
+    <string name="allergen_fish_name">Ryby</string>
+    <string name="allergen_fish_examples">ryby, łosoś, tuńczyk, dorsz, sos rybny</string>
+    <string name="allergen_crustaceans_name">Skorupiaki</string>
+    <string name="allergen_crustaceans_examples">krewetki, kraby, homary, raki</string>
+    <string name="allergen_molluscs_name">Mięczaki</string>
+    <string name="allergen_molluscs_examples">małże, ostrygi, kalmary, ośmiornica</string>
+    <string name="allergen_lupin_name">Łubin</string>
+    <string name="allergen_lupin_examples">łubin, mąka łubinowa</string>
+    <string name="allergen_sulphites_name">Siarczyny</string>
+    <string name="allergen_sulphites_examples">siarczyny, dwutlenek siarki, E220–E228</string>
 </resources>

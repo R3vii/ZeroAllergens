@@ -82,6 +82,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
@@ -156,15 +157,15 @@ fun HomeScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "Sprawdź bezpieczeństwo produktu",
+                text = stringResource(R.string.home_headline),
                 style = MaterialTheme.typography.headlineSmall,
                 textAlign = TextAlign.Center,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground
             )
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "Zeskanuj kod kreskowy i dowiedz się więcej o składnikach",
+                text = stringResource(R.string.home_subheadline),
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
@@ -228,7 +229,7 @@ fun HomeScreen(
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
-                            text = "Pobieranie danych z internetu...",
+                            text = stringResource(R.string.home_loading_product),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface,
@@ -237,7 +238,7 @@ fun HomeScreen(
                         if (lastScannedBarcode != null) {
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
-                                text = "Kod: $lastScannedBarcode",
+                                text = stringResource(R.string.home_code_format, lastScannedBarcode),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                             )
@@ -271,7 +272,9 @@ fun HomeScreen(
                     scope.launch {
                         val added = favoritesRepository.toggleFavorite(prod, lastScannedBarcode)
                         snackbarHostState.showSnackbar(
-                            message = if (added) "Dodano do ulubionych" else "Usunięto z ulubionych"
+                            message = context.getString(
+                                if (added) R.string.snackbar_added_favorite else R.string.snackbar_removed_favorite
+                            )
                         )
                     }
                 },
@@ -385,7 +388,7 @@ fun HomeScreen(
                             if (currentUser == null) {
                                 scope.launch {
                                     snackbarHostState.showSnackbar(
-                                        message = "Zaloguj się przez Google, aby zgłosić nowy produkt."
+                                        message = context.getString(R.string.home_login_to_submit)
                                     )
                                 }
                                 showProfileSheet = true
@@ -432,7 +435,7 @@ fun HomeScreen(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = "Ostatnio zeskanowany produkt:",
+                            text = stringResource(R.string.home_last_scanned),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                         )
@@ -467,7 +470,13 @@ fun HomeScreen(
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
-                    text = if (lastScannedBarcode == null && productUiState is ProductUiState.Idle) "Skanuj produkt" else "Skanuj kolejny produkt",
+                    text = stringResource(
+                        if (lastScannedBarcode == null && productUiState is ProductUiState.Idle) {
+                            R.string.home_scan_product
+                        } else {
+                            R.string.home_scan_next
+                        }
+                    ),
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -507,7 +516,7 @@ fun HomeScreen(
                 showAddProductSheet = false
                 scope.launch {
                     snackbarHostState.showSnackbar(
-                        message = "Dziękujemy! Zgłoszenie zostało przesłane i czeka na sprawdzenie przez administratora."
+                        message = context.getString(R.string.home_submission_sent)
                     )
                 }
                 onProductAdded(lastScannedBarcode)
@@ -544,14 +553,14 @@ private fun IngredientsSection(
 
     if (ingredientsText.isNullOrBlank()) {
         Text(
-            text = "Skład:",
+            text = stringResource(R.string.home_ingredients_label),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontWeight = FontWeight.Medium
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "Brak informacji o składzie",
+            text = stringResource(R.string.home_ingredients_missing),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
         )
@@ -604,7 +613,7 @@ private fun IngredientsSection(
     val statusColors = AllergenTheme.statusColors
     if (detectedWarningIngredients.isNotEmpty()) {
         Text(
-            text = "Wykryte alergeny i potencjalne źródła:",
+            text = stringResource(R.string.home_detected_sources_label),
             style = MaterialTheme.typography.labelMedium,
             color = if (detectedWarningIngredients.any { it.isDangerous }) statusColors.dangerText else statusColors.warningText,
             fontWeight = FontWeight.Bold
@@ -654,9 +663,9 @@ private fun IngredientsSection(
         Spacer(modifier = Modifier.height(14.dp))
     }
 
-    // 2. Sekcja Pełnego Składu (poniżej) – elegancki akapit w czystej karcie
+    // 2. Sekcja Pełnego Składu (poniżej) – elegancki akapit w czystej karcie (oryginalny tekst składu)
     Text(
-        text = "Pełny skład:",
+        text = stringResource(R.string.home_full_ingredients_label),
         style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         fontWeight = FontWeight.Medium
@@ -918,7 +927,7 @@ fun ProductNotFoundCard(
             }
             Spacer(modifier = Modifier.height(12.dp))
             Text(
-                text = "Nie znaleziono produktu w bazie",
+                text = stringResource(R.string.home_not_found_title),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -926,7 +935,7 @@ fun ProductNotFoundCard(
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "Kod: $barcode",
+                text = stringResource(R.string.home_code_format, barcode),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -947,7 +956,7 @@ fun ProductNotFoundCard(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Dodaj ten produkt",
+                    text = stringResource(R.string.home_add_product_btn),
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp
                 )
@@ -992,7 +1001,7 @@ fun OfflineWarningCard(
             }
             Spacer(modifier = Modifier.height(16.dp))
             Text(
-                text = "Brak połączenia z siecią",
+                text = stringResource(R.string.home_offline_title),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = statusColors.warningText,
@@ -1000,14 +1009,14 @@ fun OfflineWarningCard(
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "Tego produktu nie ma w pamięci telefonu. Połącz się z internetem, aby sprawdzić skład lub wysłać zgłoszenie.",
+                text = stringResource(R.string.home_offline_desc),
                 style = MaterialTheme.typography.bodyMedium,
                 color = statusColors.warningText.copy(alpha = 0.9f),
                 textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "Kod: $barcode",
+                text = stringResource(R.string.home_code_format, barcode),
                 style = MaterialTheme.typography.labelMedium,
                 color = statusColors.warningText.copy(alpha = 0.75f)
             )

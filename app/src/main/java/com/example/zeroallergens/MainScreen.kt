@@ -18,6 +18,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 
 enum class MainNavigationTab {
     HOME,
@@ -62,11 +63,11 @@ fun MainScreen(
                     icon = {
                         Icon(
                             imageVector = Icons.Default.Home,
-                            contentDescription = "Główna"
+                            contentDescription = stringResource(R.string.nav_home)
                         )
                     },
                     label = {
-                        Text("Główna")
+                        Text(stringResource(R.string.nav_home))
                     },
                     colors = navItemColors
                 )
@@ -77,11 +78,11 @@ fun MainScreen(
                     icon = {
                         Icon(
                             imageVector = Icons.Default.QrCodeScanner,
-                            contentDescription = "Skaner"
+                            contentDescription = stringResource(R.string.nav_scanner)
                         )
                     },
                     label = {
-                        Text("Skaner")
+                        Text(stringResource(R.string.nav_scanner))
                     },
                     colors = navItemColors
                 )
@@ -92,11 +93,11 @@ fun MainScreen(
                     icon = {
                         Icon(
                             imageVector = Icons.Default.Settings,
-                            contentDescription = "Ustawienia"
+                            contentDescription = stringResource(R.string.nav_settings)
                         )
                     },
                     label = {
-                        Text("Ustawienia")
+                        Text(stringResource(R.string.nav_settings))
                     },
                     colors = navItemColors
                 )

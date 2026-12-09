@@ -44,6 +44,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -72,7 +73,7 @@ fun ArticleDetailScreen(
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        text = article.category.ifBlank { "Artykuł" },
+                        text = article.category.ifBlank { stringResource(R.string.article_default_title) },
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
@@ -83,7 +84,7 @@ fun ArticleDetailScreen(
                     IconButton(onClick = onBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Powrót"
+                            contentDescription = stringResource(R.string.cd_back)
                         )
                     }
                 },
@@ -186,14 +187,14 @@ fun ArticleDetailScreen(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
                 Spacer(modifier = Modifier.height(20.dp))
                 Text(
-                    text = "Powiązane produkty",
+                    text = stringResource(R.string.article_related_products),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Kliknij produkt, aby sprawdzić jego skład pod kątem Twoich alergenów",
+                    text = stringResource(R.string.article_related_products_subtitle),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -288,7 +289,7 @@ private fun RelatedProductCard(
 
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = "Sprawdź produkt",
+                contentDescription = stringResource(R.string.article_check_product_cd),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }

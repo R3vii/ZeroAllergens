@@ -63,6 +63,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
@@ -155,7 +156,7 @@ fun ResultCard(
 
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = product.productName ?: product.product_name ?: "Brak nazwy",
+                                text = product.productName ?: product.product_name ?: stringResource(R.string.product_no_name),
                                 style = MaterialTheme.typography.headlineSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
@@ -174,7 +175,7 @@ fun ResultCard(
                                     onClick = { },
                                     label = {
                                         Text(
-                                            text = "Zweryfikowany",
+                                            text = stringResource(R.string.product_verified),
                                             fontWeight = FontWeight.SemiBold,
                                             color = statusColors.safeText
                                         )
@@ -182,7 +183,7 @@ fun ResultCard(
                                     leadingIcon = {
                                         Icon(
                                             imageVector = Icons.Default.CheckCircle,
-                                            contentDescription = "Zweryfikowany",
+                                            contentDescription = stringResource(R.string.product_verified),
                                             tint = statusColors.safeIcon,
                                             modifier = Modifier.size(16.dp)
                                         )
@@ -199,7 +200,7 @@ fun ResultCard(
                                     onClick = { },
                                     label = {
                                         Text(
-                                            text = "Oczekuje na weryfikację",
+                                            text = stringResource(R.string.product_pending),
                                             fontWeight = FontWeight.SemiBold,
                                             color = statusColors.warningText
                                         )
@@ -242,7 +243,9 @@ fun ResultCard(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = if (isFavorite) "Zapisano w ulubionych" else "Dodaj do ulubionych",
+                                text = stringResource(
+                                    if (isFavorite) R.string.product_in_favorites else R.string.product_add_favorite
+                                ),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -279,7 +282,11 @@ fun ResultCard(
                                     border = BorderStroke(1.dp, statusColors.dangerBorder)
                                 ) {
                                     Text(
-                                        text = "${allergen.emoji} Wykryto: ${allergen.displayName}",
+                                        text = stringResource(
+                                            R.string.chip_detected_format,
+                                            allergen.emoji,
+                                            stringResource(allergen.displayNameRes)
+                                        ),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = statusColors.dangerText,
                                         fontWeight = FontWeight.Bold,
@@ -302,7 +309,11 @@ fun ResultCard(
                                     border = BorderStroke(1.dp, statusColors.warningBorder)
                                 ) {
                                     Text(
-                                        text = "${allergen.emoji} Może zawierać: ${allergen.displayName}",
+                                        text = stringResource(
+                                            R.string.chip_may_contain_format,
+                                            allergen.emoji,
+                                            stringResource(allergen.displayNameRes)
+                                        ),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = statusColors.warningText,
                                         fontWeight = FontWeight.Bold,
@@ -332,7 +343,7 @@ fun ResultCard(
                     ) {
                         if (lastScannedBarcode != null) {
                             Text(
-                                text = "Kod: $lastScannedBarcode",
+                                text = stringResource(R.string.home_code_format, lastScannedBarcode),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontWeight = FontWeight.Medium
@@ -347,7 +358,7 @@ fun ResultCard(
                                 color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
                             ) {
                                 Text(
-                                    text = "Źródło: $source",
+                                    text = stringResource(R.string.product_source_format, source),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.primary,
                                     fontWeight = FontWeight.SemiBold,
@@ -374,41 +385,41 @@ fun GlutenBanner(status: GlutenStatus) {
             backgroundColor = statusColors.safeBg,
             borderColor     = statusColors.safeBorder,
             icon            = Icons.Default.Shield,
-            title           = "BEZPIECZNY DLA CIEBIE",
-            subtitle        = "Brak wykrytych alergenów z Twojej listy",
+            title           = stringResource(R.string.banner_safe_title),
+            subtitle        = stringResource(R.string.banner_safe_subtitle),
             iconTint        = statusColors.safeIcon,
             titleColor      = statusColors.safeText
         )
         is GlutenStatus.Dangerous -> {
-            val allergenNames = status.detectedAllergens.joinToString { it.displayName }
+            val allergenNames = status.detectedAllergens.map { stringResource(it.displayNameRes) }.joinToString(", ")
             val bannerTitle = if (status.detectedAllergens.size == 1 && status.detectedAllergens.first() == AllergenType.GLUTEN) {
-                "ZAWIERA GLUTEN!"
+                stringResource(R.string.banner_danger_gluten_title)
             } else {
-                "ZAWIERA WYBRANE ALERGENY!"
+                stringResource(R.string.banner_danger_allergens_title)
             }
             BannerVisuals(
                 backgroundColor = statusColors.dangerBg,
                 borderColor     = statusColors.dangerBorder,
                 icon            = Icons.Default.Warning,
                 title           = bannerTitle,
-                subtitle        = "Wykryto: $allergenNames",
+                subtitle        = stringResource(R.string.banner_danger_subtitle, allergenNames),
                 iconTint        = statusColors.dangerIcon,
                 titleColor      = statusColors.dangerText
             )
         }
         is GlutenStatus.MayContain -> {
-            val allergenNames = status.mayContainAllergens.joinToString { it.displayName }
+            val allergenNames = status.mayContainAllergens.map { stringResource(it.displayNameRes) }.joinToString(", ")
             val bannerTitle = if (status.mayContainAllergens.size == 1 && status.mayContainAllergens.first() == AllergenType.GLUTEN) {
-                "MOŻE ZAWIERAĆ GLUTEN"
+                stringResource(R.string.banner_warning_gluten_title)
             } else {
-                "RYZYKO ŚLADOWYCH ILOŚCI"
+                stringResource(R.string.banner_warning_traces_title)
             }
             BannerVisuals(
                 backgroundColor = statusColors.warningBg,
                 borderColor     = statusColors.warningBorder,
                 icon            = Icons.Default.Warning,
                 title           = bannerTitle,
-                subtitle        = "Może zawierać: $allergenNames",
+                subtitle        = stringResource(R.string.banner_warning_subtitle, allergenNames),
                 iconTint        = statusColors.warningIcon,
                 titleColor      = statusColors.warningText
             )
@@ -417,7 +428,7 @@ fun GlutenBanner(status: GlutenStatus) {
             backgroundColor = statusColors.unknownBg,
             borderColor     = statusColors.unknownBorder,
             icon            = Icons.AutoMirrored.Filled.Help,
-            title           = "BRAK DANYCH O SKŁADZIE",
+            title           = stringResource(R.string.banner_unknown_title),
             subtitle        = null,
             iconTint        = statusColors.unknownIcon,
             titleColor      = statusColors.unknownText

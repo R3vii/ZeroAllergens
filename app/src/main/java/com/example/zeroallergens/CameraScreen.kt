@@ -81,6 +81,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -340,7 +341,7 @@ fun CameraScreen(
 
             if (scannedBarcode == null) {
                 Text(
-                    text = "Skieruj aparat na kod kreskowy",
+                    text = stringResource(R.string.camera_aim_hint),
                     color = Color.White,
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier
@@ -369,7 +370,7 @@ fun CameraScreen(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(text = "Wpisz kod ręcznie", fontWeight = FontWeight.SemiBold)
+                    Text(text = stringResource(R.string.camera_manual_input), fontWeight = FontWeight.SemiBold)
                 }
             }
 
@@ -415,7 +416,7 @@ fun CameraScreen(
             ) {
                 Icon(
                     imageVector = if (isFlashOn) Icons.Default.FlashOn else Icons.Default.FlashOff,
-                    contentDescription = if (isFlashOn) "Wyłącz latarkę" else "Włącz latarkę",
+                    contentDescription = stringResource(if (isFlashOn) R.string.camera_torch_off else R.string.camera_torch_on),
                     modifier = Modifier.size(24.dp)
                 )
             }
@@ -457,7 +458,7 @@ fun CameraScreen(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Zeskanowano kod produktu",
+                                text = stringResource(R.string.camera_scanned_title),
                                 style = MaterialTheme.typography.labelLarge,
                                 color = Color(0xFF2E7D32),
                                 fontWeight = FontWeight.Bold
@@ -467,7 +468,7 @@ fun CameraScreen(
                         Spacer(modifier = Modifier.height(10.dp))
 
                         Text(
-                            text = "Numer kodu kreskowego:",
+                            text = stringResource(R.string.camera_scanned_subtitle),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -494,7 +495,7 @@ fun CameraScreen(
                                     .weight(1f)
                                     .bounceClick()
                             ) {
-                                Text(text = "Skanuj kolejny")
+                                Text(text = stringResource(R.string.camera_scan_another))
                             }
 
                             Button(
@@ -503,7 +504,7 @@ fun CameraScreen(
                                     .weight(1f)
                                     .bounceClick()
                             ) {
-                                Text(text = "Gotowe")
+                                Text(text = stringResource(R.string.camera_done))
                             }
                         }
                     }
@@ -520,7 +521,7 @@ fun CameraScreen(
                     },
                     title = {
                         Text(
-                            text = "Wpisz kod kreskowy",
+                            text = stringResource(R.string.camera_manual_dialog_title),
                             fontWeight = FontWeight.Bold
                         )
                     },
@@ -528,7 +529,7 @@ fun CameraScreen(
                         OutlinedTextField(
                             value = manualBarcodeText,
                             onValueChange = { manualBarcodeText = it },
-                            label = { Text("Kod EAN (np. 5901234567890)") },
+                            label = { Text(stringResource(R.string.camera_manual_dialog_label)) },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             shape = RoundedCornerShape(12.dp)
@@ -543,7 +544,7 @@ fun CameraScreen(
                             },
                             enabled = isInputValid
                         ) {
-                            Text("Zatwierdź")
+                            Text(stringResource(R.string.camera_confirm))
                         }
                     },
                     dismissButton = {
@@ -553,7 +554,7 @@ fun CameraScreen(
                                 manualBarcodeText = ""
                             }
                         ) {
-                            Text("Anuluj")
+                            Text(stringResource(R.string.camera_cancel))
                         }
                     }
                 )
@@ -568,7 +569,7 @@ fun CameraScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = "Aplikacja potrzebuje dostępu do aparatu, aby skanować kody kreskowe produktów.",
+                    text = stringResource(R.string.camera_permission_rationale),
                     color = Color.White,
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.bodyLarge
@@ -577,13 +578,13 @@ fun CameraScreen(
                 Button(
                     onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) }
                 ) {
-                    Text(text = "Zezwól na aparat")
+                    Text(text = stringResource(R.string.camera_grant_permission))
                 }
                 Spacer(modifier = Modifier.height(12.dp))
                 OutlinedButton(
                     onClick = onClose
                 ) {
-                    Text(text = "Powrót", color = Color.White)
+                    Text(text = stringResource(R.string.cd_back), color = Color.White)
                 }
             }
         }

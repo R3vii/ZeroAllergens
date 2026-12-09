@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -64,7 +65,7 @@ fun ZeroAllergensTopBar(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             painter = painterResource(id = R.drawable.ic_logo),
-                            contentDescription = "Logo ZeroAllergens",
+                            contentDescription = stringResource(R.string.cd_logo),
                             tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(20.dp)
                         )
@@ -102,7 +103,7 @@ fun ZeroAllergensTopBar(
                 ) {
                     Icon(
                         imageVector = Icons.Default.AdminPanelSettings,
-                        contentDescription = "Panel Administratora",
+                        contentDescription = stringResource(R.string.cd_admin_panel),
                         tint = statusColors.adminAccent,
                         modifier = Modifier.size(24.dp)
                     )
@@ -116,7 +117,7 @@ fun ZeroAllergensTopBar(
                     if (!currentUser?.photoUrl?.toString().isNullOrBlank()) {
                         AsyncImage(
                             model = currentUser?.photoUrl,
-                            contentDescription = "Konto",
+                            contentDescription = stringResource(R.string.cd_account),
                             modifier = Modifier
                                 .size(32.dp)
                                 .clip(CircleShape),
@@ -125,7 +126,7 @@ fun ZeroAllergensTopBar(
                     } else {
                         Icon(
                             imageVector = Icons.Default.AccountCircle,
-                            contentDescription = "Konto",
+                            contentDescription = stringResource(R.string.cd_account),
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(32.dp)
                         )
